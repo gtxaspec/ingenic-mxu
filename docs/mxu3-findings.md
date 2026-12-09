@@ -2,39 +2,71 @@
 
 ## Summary
 
-MXU3 is Ingenic's 512-bit SIMD extension for XBurst2 cores (T40, T41). It replaces MXU2 entirely — MXU2 instructions SIGILL on XBurst2. MXU3 uses the COP2 register file with 32x512-bit VPR registers.
+MXU3 is Ingenic's 512-bit SIMD extension for XBurst2 cores (T40, T41, A1). It
+replaces MXU2 entirely: MXU2 instructions SIGILL on XBurst2 and vice versa. It
+uses the COP2 encoding space with 32 x 512-bit vector registers.
 
-## Device Status
+## Devices
 
-| Device | SoC | MXU3 Status |
-|--------|-----|-------------|
-| T41 | XBurst2 V0.0 | **WORKING** on both CPUs |
-| T40 | XBurst2 V0.0 | **WORKING on CPU0 only** — kernel bug on CPU1 |
+| SoC | MXU | Notes |
+|-----|-----|-------|
+| T40 | MXU3.0 | Only CPU0 has the unit, see below |
+| T41 | MXU3.1 | Both cores |
+| A1  | MXU3.1 | |
 
-### T40 Kernel Bug
+All three report the same MIR (`0x00002100`), so 3.0 and 3.1 cannot be told
+apart from a register; probe an instruction instead. MXU3.1 removes
+`gshufb`, `gshufh`, `gshufwb` and `gshufwh` (SIGILL on a T41) and adds
+`gshufwb_1`, `gshufwb_2` and `gshufvb` (SIGILL on a T40). `gshufw` exists on
+both but MXU3.1 also tests index bits 7:6, so index vectors that keep those
+bits clear behave identically on both.
 
-The T40 vendor kernel (`ingenic-t40` branch) has a broken COP2 handler in `arch/mips/kernel/traps.c:do_cpu()` case 2: it only enables CU2 on CPU0 and force-SIGILLs on CPU1. The T41 kernel fixed this. Patch saved as `t40-mxu3-fix.patch`.
+### T40: CPU1 has no MXU3
+
+On the T40, only CPU0 implements COP2. CPU1 reads `Config1.C2 = 0`
+(`Config1` `0xbe67339b` against `0xbe6733db` on CPU0) and raises Coprocessor
+Unusable (CE=2) for every MXU3 instruction, even with `Status.CU2` set. The
+vendor kernel sends SIGILL to an MXU3 process that runs on CPU1. Enabling
+CU2 on CPU1 instead makes the core trap forever (board hang, watchdog reset).
+The working fix pins every MXU3 user to CPU0 on its first MXU3 instruction:
+`t40-mxu3-fix.patch`. Without it, offline CPU1
+(`echo 0 > /sys/devices/system/cpu/cpu1/online`) before running MXU3 code.
 
 ## Architecture
 
-- 32 x 512-bit VPR registers (vr0-vr31), 64-byte aligned
-- 4 x MLEN-bit VSR (vector sum registers): vs0-vs3
-- VWR (vector write registers): alias for vr31 word slots
-- Data types: 8/16/32/64/128/256/512/1024-bit integers, 32-bit float
-- MLEN = 512 bits on T40/T41
-- IEEE 754-2008 compliant FPU
+- 32 x 512-bit VPRs (`$vr0`-`$vr31`)
+- 4 x 512-bit VSR accumulators (`$vs0`-`$vs3`) for the sum and
+  multiply-accumulate instructions
+- 16 VWR word registers (`$vw0`-`$vw15`): the 32-bit word slots of `$vr31`
+- MCSR control register (rounding mode, flush-to-zero, exception enables,
+  causes and flags)
+- IEEE 754-2008 single-precision float
 
-## Instruction Encoding (from PM section 3.4)
+### Operations are full width
 
-### COP2 format (arithmetic)
+Every COP2 arithmetic, logic, compare, shuffle and float instruction works on
+the whole 512-bit register, and its 5-bit register fields are plain
+`$vr0`-`$vr31`. An earlier reading of the shim results (one instruction per
+128-bit quarter, fields holding register * 4 + quarter) was wrong.
+
+Only the partial loads and stores address a slot of a register: `law`,
+`lad`, `laq`, `lao` and their `lu*`/`sa*`/`su*` forms take `$vrN[slot]`,
+with the slot counted in the access size. A full 512-bit load or store is two
+256-bit `lao`/`sao`. The `la*`/`sa*` forms are base + offset (5-bit signed,
+scaled by the access size) with no alignment requirement; the `lu*`/`su*`
+forms post-increment the base.
+
+## Encoding
+
+COP2 format (arithmetic):
 
 ```
 31-26  25-21        20-16  15-11  10-6   5-0
-COP2   Minor opcode vrp    vrs    vrd    funct
+COP2   Minor opcode vrs    vrp    vrd    funct
 010010 xxxxx        xxxxx  xxxxx  xxxxx  xxxxxx
 ```
 
-### SPECIAL2 format (load/store, misc)
+SPECIAL2 format (loads, stores, misc):
 
 ```
 31-26    25-21  20-16  15-11  10-6   5-0
@@ -42,58 +74,48 @@ SPECIAL2 rs     rt     rd     funct  Minor opcode
 011100   xxxxx  xxxxx  xxxxx  xxxxx  xxxxxx
 ```
 
-## Verified Encodings
+The full opcode table is in the binutils patches (496 opcodes, bit-exact
+against the vendor assembler).
 
-### Load/Store
+## Hardware behaviour worth knowing
 
-Sub-register indexing: VPR field encodes both register number and sub-position.
+- **Stale MCSR at process start.** On a real T41, a new process starts with
+  a non-zero MCSR that varies from run to run (seen `0x5c100000`,
+  `0x5e100100`, including bits the manual calls reserved and read-as-zero).
+  Rounding mode and flush-to-zero are therefore undefined until code sets
+  them: write `__builtin_mxu3_ctcmxu(31, 0)` (or the mode you want) first.
+- **TOC writes only word 0** of its VSR result; the other 15 words keep
+  their previous contents.
+- **Float ops have a zero fast path:** `faddw` with all-zero operands takes
+  2 cycles instead of 4, so benchmark with real data.
+- **A store followed by a reload of the same address costs 15 cycles.**
+- **Branches** (`bnez*`/`beqz*`) cost about 10 cycles taken or not.
+- **MXU3 float exceptions** reach user space as SIGSEGV on vendor kernels
+  (no MXU exception handling).
+- **NN instructions** (`nnrwr`, `nnrrd`, `nndwr`, `nndrd`, `nncmd`,
+  `nnmac`) drive the NNA accelerator; running them without it set up can
+  hang the board.
 
-| Instruction | Width | Encoding | Format |
-|-------------|-------|----------|--------|
-| LUW vrd[n], base | 32-bit | SPECIAL2, minor=0x12 | `0x70000012 \| (base<<21) \| (vrd_n<<6)` |
-| LUD vrd[n], base | 64-bit | SPECIAL2, minor=0x13 | `0x70000013 \| (base<<21) \| (vrd_n<<6)` |
-| LUQ vrd[n], base | 128-bit | SPECIAL2, minor=0x13, bit12 | `0x70000813 \| (base<<21) \| (vrd_n<<6)` |
-| LUO vrd[n], base | 256-bit | SPECIAL2, minor=0x13, bits13-12 | `0x70001813 \| (base<<21) \| (vrd_n<<6)` |
-| SUW vrp[n], base | 32-bit | SPECIAL2, minor=0x16 | `0x70000016 \| (base<<21) \| (vrp_n<<11)` |
-| SUQ vrp[n], base | 128-bit | SPECIAL2, minor=0x57 | `0x70000057 \| (base<<21) \| (vrp_n<<11)` |
+Latency and throughput per instruction class, measured on a T41:
+[mxu3-latency.md](mxu3-latency.md).
 
-Sub-register `vrd[n]` / `vrp[n]` encoding in the 5-bit VPR field:
-- LUW (word, 1/16): `VPR[0] | position[3:0]` (only VPR0-1 accessible)
-- LUD (double, 1/8): `VPR[1:0] | position[2:0]` (VPR0-3)
-- LUQ (quad, 1/4): `VPR[2:0] | quarter[1:0]` (VPR0-7)
-- LUO (oct, 1/2): `VPR[3:0] | half[0]` (VPR0-15)
+## Vendor compiler bugs
 
-### COP2 Arithmetic (verified on T41)
+Ingenic's GCC 7.2 describes several instructions with RTL that does not
+match the hardware, so its constant folding gives results the silicon does
+not: `movw`/`movd`/`movq`/`movo` (lane index ignored), `ilved` (operands
+swapped), `fmaxw`/`fminw`/`fmaxaw`/`fminaw` (signalling NaNs not quieted),
+`mffpuw`/`mtfpuw` (modelled as float<->int conversions, they move raw
+bits), the A1 LUW/LUD SYNC split (substitutes other strided loads) and
+256-bit lane constants (truncated to 128 bits). Its vector splat and lane
+insert write below `$sp`. The gcc 16 port fixes all of these.
 
-| Instruction | Encoding | Notes |
-|-------------|----------|-------|
-| ADDW vrd, vrs, vrp | `0x4a800002 \| (vrp<<16) \| (vrs<<11) \| (vrd<<6)` | 16x32-bit add |
-| ANDV vrd, vrs, vrp | `0x4a600002 \| (vrp<<16) \| (vrs<<11) \| (vrd<<6)` | 512-bit AND |
-
-### Confirmed Working Roundtrip
-
-Using 4x LUQ (128-bit each) to fill a 512-bit VPR, ADDW to compute, 4x SUQ to store:
-- T41: 16-lane word add verified correct (addw: 1+10=11 through 4+40=44, first 4 lanes)
-- T40: same, when pinned to CPU0
-
-## Instruction Count
-
-From binutils opcode table: **516 opcode entries** (MXU512 flag)
-From PM table of contents: ~200 unique instruction mnemonics across categories:
-- Branch (4), Compare (24), Integer Arithmetic (~100+), Bitwise (11)
-- Float Arithmetic (12), Float Compare (4), Float Conversion (7)
-- Shift (30), Shuffle/Permute (50+), Register Load/Misc (17)
-- Memory Load/Store (60+), Neural Network Accelerate (6)
-
-## Toolchain
-
-- Ingenic GCC 7.2 source has MXU3 support: `mips-mxu3.md` (5112 lines), `ingenic-mxu3.def` (572 lines), `mxu3.h` (48K)
-- GCC flag: `-mmxu3` (not in upstream GCC)
-- Thingino XBurst2 toolchain (GCC 15.2): no MXU3 support, needs shim
+The vendor's r5.1.9 and later compilers also insert a "multi-core FPU"
+sequence (`sw/lw $0` + `mfc1 $0,$f31` twice) into every FP-using block of
+FP64 code. No failure without it was reproduced on a T40XP; the gcc 16 port
+does not emit it.
 
 ## References
 
-- `XBurst_ISA_MXU3_PM_1.0.pdf` — complete instruction set programming manual (183 pages)
-- `XBurst2_Core_PM.pdf` — core architecture reference
-- Ingenic GCC source: `src/gcc-7-2017.11/gcc/config/mips/mips-mxu3.md`
-- Binutils source: `src/binutils-2017.11/opcodes/mips-opc.c` (MXU512 entries)
+- `XBurst_ISA_MXU3_PM_1.0.pdf`: instruction set programming manual
+- `XBurst2_Core_PM.pdf`: core architecture reference

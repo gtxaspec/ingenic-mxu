@@ -21,6 +21,22 @@ Second generation (thingino gcc16 toolchains, binutils 2.45.1 + GCC 16.1.0):
 T20-validated with the gcc16 SDK: builtins 382/382, shim 441/441 through
 both the plain and `-mmxu2` delegate paths, dsp 7/7.
 
+Third generation (thingino gcc 16.2.0 toolchains), in thingino's
+`package/all-patches` layout:
+
+- **`patches/gcc/16.2.0/0001-add-ingenic-mxu2-backend.patch`**: MXU2 with the
+  T31 field fixes (VPRs call-clobbered, float vector init and zero, generic
+  vector operators, fmadd contraction only with `-ffp-contract=fast`,
+  `-fsched-pressure` by default).
+- **`patches/gcc/16.2.0/0002-add-ingenic-mxu3-backend.patch`**: MXU3, see
+  [mxu3-toolchain.md](mxu3-toolchain.md).
+- **`patches/binutils/{2.45.1,2.46.1,2.47}/0001-add-ingenic-mxu2-support.patch`**
+  and **`0002-add-ingenic-mxu3-support.patch`**.
+
+Split series for gcc 16.2.0: `gcc-split/` (MXU2, 11) then `gcc-split-mxu3/`
+(4); binutils MXU3: `binutils-split-mxu3/` (4, on top of the 0001 MXU2 patch).
+`binutils-split/` is the older 2.44 MXU2 series.
+
 ## Applying patches
 
 ### Buildroot / Thingino

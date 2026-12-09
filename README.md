@@ -7,8 +7,28 @@ SIMD intrinsics and toolchain patches for Ingenic MIPS processors.
 | `mxu2_shim.h` | MXU2 | 128-bit | T20, T21, T23, T30, T31, T32 | 368 ops, 431 tests |
 | `mxu3_shim.h` | MXU3 | 512-bit | T40, T41 | 498 ops, 455 tests |
 | GCC 15.2/16.1 + binutils 2.44/2.45.1 patches | MXU2 | 128-bit | T20, T21, T23, T30, T31, T32 | 382 tests, all pass |
+| GCC 16.2 + binutils 2.45.1/2.46.1/2.47 patches | MXU2 + MXU3 | 128/512-bit | XBurst1 + T40, T41, A1 | MXU2 382/382; MXU3 441 builtins bit-exact vs the vendor compiler on T40 and T41 |
 
 MXU2 and MXU3 are completely separate ISAs -- MXU2 instructions SIGILL on XBurst2 and vice versa.
+
+---
+
+## MXU3 native toolchain (GCC 16.2 + binutils 2.45.1/2.46.1/2.47)
+
+`-mmxu3` (T40, MXU3.0) and `-mmxu3.1` (T41/A1), the vendor `<mxu3.h>` API
+with ~450 `__builtin_mxu3_*` intrinsics, auto-vectorization with 512-bit
+vectors, permutes, a T41-measured pipeline description and the vendor's
+extended SIMD ABI. See [MXU3 Toolchain](docs/mxu3-toolchain.md).
+
+```c
+#include <mxu3.h>
+
+void vector_add(const int *a, const int *b, int *out, int n) {
+    for (int i = 0; i < n; i += 16)
+        *(v16i32 *)&out[i] = _mx512_addw(*(const v16i32 *)&a[i],
+                                         *(const v16i32 *)&b[i]);
+}
+```
 
 ---
 
@@ -199,8 +219,9 @@ int data[16] __attribute__((aligned(64)));   // MXU3
 | T30 | XBurst1 | Yes | -- | 128-bit |
 | T31 | XBurst1 V0.0 | Yes | -- | 128-bit |
 | T32 | XBurst1 | Yes | -- | 128-bit |
-| T40 | XBurst2 | -- | MXU3.0 | 512-bit |
+| T40 | XBurst2 | -- | MXU3.0 (CPU0 only) | 512-bit |
 | T41 | XBurst2 | -- | MXU3.1 | 512-bit |
+| A1 | XBurst2 | -- | MXU3.1 | 512-bit |
 
 ### Runtime detection
 
@@ -215,6 +236,8 @@ Both probe the CPU using SIGILL trapping. Safe on any MIPS CPU. Results are cach
 
 MXU2/MXU3 use COP2 -- the kernel must handle COP2 Unusable exceptions by setting CU2 in CP0 Status. All Ingenic production kernels and Thingino kernels include this handler.
 
+On the T40 only CPU0 has the MXU3 unit; vendor kernels send SIGILL to MXU3 code that runs on CPU1. `t40-mxu3-fix.patch` pins MXU3 users to CPU0 instead.
+
 ---
 
 ## Files
@@ -228,10 +251,11 @@ MXU2/MXU3 use COP2 -- the kernel must handle COP2 Unusable exceptions by setting
 | `test_shim_mxu3.c` | MXU3 shim test (455 tests) |
 | `test_dsp.c` | DSP kernel tests |
 | `mxu_probe.c` | Hardware capability probe |
-| `t40-mxu3-fix.patch` | T40 kernel patch (MXU3 on CPU1) |
+| `t40-mxu3-fix.patch` | T40 kernel patch (run MXU3 tasks on CPU0) |
 | `docs/mxu2-findings.md` | MXU2 reverse-engineering notes |
-| `docs/mxu3-findings.md` | MXU3 encoding reference |
+| `docs/mxu3-findings.md` | MXU3 architecture and hardware notes |
 | `patches/` | GCC and binutils toolchain patches |
+| `tests/` | MXU2 regression suite, MXU3 oracle, MXU3 binutils diff, ext-ABI interop and permute tests |
 
 ## Documentation
 
@@ -242,7 +266,9 @@ MXU2/MXU3 use COP2 -- the kernel must handle COP2 Unusable exceptions by setting
 | [Architecture Reference](docs/mxu2-architecture.md) | Register file, instruction encoding, COP2 differences, instruction categories |
 | [Toolchain Patches](docs/toolchain-patches.md) | How to apply patches, two-stage build, patch internals |
 | [MXU2 Findings](docs/mxu2-findings.md) | MXU2 reverse-engineering notes and encoding details |
-| [MXU3 Findings](docs/mxu3-findings.md) | MXU3 encoding reference and hardware notes |
+| [MXU3 Findings](docs/mxu3-findings.md) | MXU3 architecture, hardware behaviour, vendor compiler bugs |
+| [MXU3 Toolchain](docs/mxu3-toolchain.md) | MXU3 GCC/binutils options, programming model, validation |
+| [MXU3 Latency](docs/mxu3-latency.md) | MXU3 latency and throughput measured on a T41 |
 
 ## License
 
