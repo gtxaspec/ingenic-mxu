@@ -2,7 +2,7 @@
 """Discover, with the vendor compiler, which SI/USI operands of each builtin are
 register values and which are immediates, and the accepted immediate set.
 Output: imm_table.json  {name: [ {"pos":i,"kind":"reg"|"imm","vals":[...]} ... ]}
-Run where the vendor compiler lives (not on claude-dev-1): CC=... ./probe_imm.py"""
+Run where the vendor compiler lives: CC=... ./probe_imm.py"""
 import json, os, re, subprocess, sys, tempfile, concurrent.futures as cf
 import mxu3def as D
 
