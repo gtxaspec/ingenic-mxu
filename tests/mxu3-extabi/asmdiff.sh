@@ -1,10 +1,10 @@
 #!/bin/bash
 # Default-ABI asm before/after: BASE and NEW are two compiler prefixes.
 # Files: the probe sources plus p1.c (vector args, returns, V1SI, varargs).
-BASE=${BASE:-/work/inst-base/bin/mipsel-thingino-linux-uclibc}
-NEW=${NEW:-/work/inst/bin/mipsel-thingino-linux-uclibc}
-SRC=${SRC:-/work/test/asmdiff-src}
-OUT=${OUT:-/work/test/asmdiff-out}
+BASE=${BASE:?set BASE}
+NEW=${NEW:?set NEW}
+SRC=${SRC:-$(dirname "$0")/asmdiff-src}
+OUT=${OUT:-./asmdiff-out}
 mkdir -p $OUT
 n=0; bad=0
 for f in $SRC/*.c; do

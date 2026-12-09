@@ -1,8 +1,8 @@
 #!/bin/bash
 # Linker/ELF flag behaviour: ours vs vendor binutils must agree exactly.
-VENDOR=${VENDOR:-/work/vendor/mips-linux-gnu-ingenic-gcc7.2.0-uclibc-ng.1.0.42-fp64-r5.1.9/bin/mips-linux-uclibc}
-OURS=${OURS:-/work/inst/bin/mipsel-thingino-linux-uclibc}
-T=${T:-/work/test/ldflags}; mkdir -p $T; cd $T
+VENDOR=${VENDOR:?set VENDOR}
+OURS=${OURS:?set OURS}
+T=${T:-./ldflags}; mkdir -p $T; cd $T
 printf "\t.set noreorder\n\taddw\t\$vr0,\$vr0,\$vr1\n\tjr \$31\n\tnop\n" > a.s
 printf "\t.globl _start\n_start:\n\tjr \$31\n\tnop\n" > n.s
 printf "\t.module mxu3extabi\n\tjr \$31\n\tnop\n" > m.s

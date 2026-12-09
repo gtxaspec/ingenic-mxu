@@ -1,10 +1,10 @@
 #!/bin/bash
 # Default-ABI regression: the existing probe t1.c at every -O level, run under qemu.
-VENDOR=${VENDOR:-/work/vendor/mips-linux-gnu-ingenic-gcc7.2.0-uclibc-ng.1.0.42-fp64-r5.1.9/bin/mips-linux-uclibc}
-OURS=${OURS:-/work/inst/bin/mipsel-thingino-linux-uclibc}
-QEMU=${QEMU:-/work/test/qemu-mipsel}
-T1=${T1:-/work/test/t1.c}
-OUT=${OUT:-/work/test/t1-out}; mkdir -p $OUT/ld; ln -sf $OURS-ld $OUT/ld/ld; ln -sf $OURS-ld $OUT/ld/mips-linux-uclibc-ld
+VENDOR=${VENDOR:?set VENDOR}
+OURS=${OURS:?set OURS}
+QEMU=${QEMU:-qemu-mipsel}
+T1=${T1:?set T1 to the MXU3 probe t1.c}
+OUT=${OUT:-./t1-out}; mkdir -p $OUT/ld; ln -sf $OURS-ld $OUT/ld/ld; ln -sf $OURS-ld $OUT/ld/mips-linux-uclibc-ld
 bad=0
 for flags in "-mmxu3" "-mmxu3.1"; do for o in O0 O1 O2 Os O3; do
   $OURS-gcc $flags -$o -w -fno-pic -mno-abicalls -c $T1 -o $OUT/t1.o || { echo "COMPILE FAIL $flags $o"; bad=$((bad+1)); continue; }

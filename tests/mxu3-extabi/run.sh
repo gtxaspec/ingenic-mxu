@@ -4,10 +4,10 @@
 #   VENDOR=<vendor bin prefix>  OURS=<our prefix>  QEMU=<qemu-mipsel>
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-VENDOR=${VENDOR:-/work/vendor/mips-linux-gnu-ingenic-gcc7.2.0-uclibc-ng.1.0.42-fp64-r5.1.9/bin/mips-linux-uclibc}
-OURS=${OURS:-/work/inst/bin/mipsel-thingino-linux-uclibc}
-QEMU=${QEMU:-/work/test/qemu-mipsel}
-OUT=${OUT:-/work/test/extabi-out}
+VENDOR=${VENDOR:?set VENDOR}
+OURS=${OURS:?set OURS}
+QEMU=${QEMU:-qemu-mipsel}
+OUT=${OUT:-./extabi-out}
 OPTS=${OPTS:-"O0 O2"}
 mkdir -p $OUT/ld-ours $OUT/ld-vendor
 ln -sf $OURS-ld $OUT/ld-ours/ld

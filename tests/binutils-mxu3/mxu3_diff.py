@@ -16,7 +16,7 @@ test knows nothing about our table.  Phases:
 Environment:
   VENDOR_BIN  dir with mips-linux-uclibc-{as,objdump}
   VENDOR_SRC  vendor binutils source dir (opcodes/mips-opc.c)
-  OURS_PREFIX path prefix of our tools, e.g. /work/inst/bin/mipsel-thingino-linux-uclibc
+  OURS_PREFIX path prefix of our tools, e.g. /opt/mxu3/bin/mipsel-thingino-linux-uclibc
   OURS_BASE   same for the build without MXU3 (optional)
   WORK        scratch dir
 """
