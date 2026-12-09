@@ -1,0 +1,196 @@
+/* hand written tests that do not fit the one-builtin-many-inputs pattern */
+
+#define FSBIT 0x01000000u
+
+#if !defined(ONLY) || defined(ONLY_x_mcsr)
+/* MXU control registers: MIR (0) and MCSR (31); write/read-back of values that
+   cannot raise a trap (rounding mode, flush-to-zero, sticky flags; enables stay 0) */
+static void x_mcsr(void)
+{
+    static const unsigned wv[] = { 0, 1, 2, 3, FSBIT, FSBIT | 3, 0x7c, 0x7d, 0x7c | FSBIT };
+    unsigned old = __builtin_mxu3_cfcmxu(31), m0 = __builtin_mxu3_cfcmxu(0), r;
+    unsigned i;
+    dump("x_mcsr|mir", &m0, 4);
+    dump("x_mcsr|mcsr-initial", &old, 4);
+    for (i = 0; i < sizeof wv / sizeof wv[0]; i++) {
+        char t[64];
+        __builtin_mxu3_ctcmxu(31, LI(wv[i]));
+        r = __builtin_mxu3_cfcmxu(31);
+        snprintf(t, sizeof t, "x_mcsr|rt%u", i);
+        dump(t, &r, 4);
+    }
+    __builtin_mxu3_ctcmxu(31, LI(old));
+    r = __builtin_mxu3_cfcmxu(31);
+    dump("x_mcsr|restored", &r, 4);
+}
+#define TF_x_mcsr x_mcsr
+#else
+#define TF_x_mcsr 0
+#endif
+
+#if !defined(ONLY) || defined(ONLY_x_fmodes)
+#define F2(nm) static __attribute__((noinline)) void f2_##nm(v16f32 *r, const v16f32 *a, const v16f32 *b) { *r = __builtin_mxu3_##nm(*a, *b); }
+#define F1(nm) static __attribute__((noinline)) void f1_##nm(v16f32 *r, const v16f32 *a) { *r = __builtin_mxu3_##nm(*a); }
+#define F1I(nm, rt) static __attribute__((noinline)) void f1_##nm(rt *r, const v16f32 *a) { *r = __builtin_mxu3_##nm(*a); }
+#define FI(nm) static __attribute__((noinline)) void fi_##nm(v16f32 *r, const v16i32 *a) { *r = __builtin_mxu3_##nm(*a); }
+#define FU(nm) static __attribute__((noinline)) void fu_##nm(v16f32 *r, const v16u32 *a) { *r = __builtin_mxu3_##nm(*a); }
+F2(faddw) F2(fsubw) F2(fmulw) F2(fmaxw) F2(fminw) F2(fmaxaw) F2(fminaw) F2(fcmulrw) F2(fcmuliw) F2(fcaddw)
+F1I(ftsiw, v16i32) F1I(ftuiw, v16u32) F1I(frintw, v16i32) F1I(ftruncsw, v16i32) F1I(ftruncuw, v16u32)
+FI(ffsiw) FU(ffuiw)
+
+/* floating point behaviour under every rounding mode, with and without flush-to-zero,
+   plus the sticky flags left behind */
+static void x_fmodes(void)
+{
+    static const int sets[] = { 1, 3, 5, 6, 9 };
+    unsigned old = __builtin_mxu3_cfcmxu(31);
+    unsigned mode, si, s2;
+    for (mode = 0; mode < 8; mode++) {
+        unsigned mc = (mode & 3) | ((mode & 4) ? FSBIT : 0);
+        for (si = 0; si < 5; si++) {
+            int a = sets[si], b = sets[(si + 2) % 5];
+            char t[96];
+            v16f32 r, ra, rb;
+            v16i32 ri; v16u32 ru;
+            unsigned fl;
+#define RUN2(nm) \
+            __builtin_mxu3_ctcmxu(31, LI(mc)); f2_##nm(&r, (const v16f32 *)L(P_f[a]), (const v16f32 *)L(P_f[b])); fl = __builtin_mxu3_cfcmxu(31); \
+            snprintf(t, sizeof t, "x_fmodes|%s|m%u|s%d,%d", #nm, mode, a, b); dump(t, &r, 64); dump(t, &fl, 4);
+#define RUNI(nm, rt, rv) \
+            __builtin_mxu3_ctcmxu(31, LI(mc)); f1_##nm(&rv, (const v16f32 *)L(P_f[a])); fl = __builtin_mxu3_cfcmxu(31); \
+            snprintf(t, sizeof t, "x_fmodes|%s|m%u|s%d", #nm, mode, a); dump(t, &rv, 64); dump(t, &fl, 4);
+            RUN2(faddw) RUN2(fsubw) RUN2(fmulw) RUN2(fmaxw) RUN2(fminw) RUN2(fmaxaw) RUN2(fminaw)
+            RUN2(fcmulrw) RUN2(fcmuliw) RUN2(fcaddw)
+            RUNI(ftsiw, v16i32, ri) RUNI(ftuiw, v16u32, ru) RUNI(frintw, v16i32, ri)
+            RUNI(ftruncsw, v16i32, ri) RUNI(ftruncuw, v16u32, ru)
+            __builtin_mxu3_ctcmxu(31, LI(mc)); fi_ffsiw(&ra, (const v16i32 *)L(P_w[a])); fl = __builtin_mxu3_cfcmxu(31);
+            snprintf(t, sizeof t, "x_fmodes|ffsiw|m%u|s%d", mode, a); dump(t, &ra, 64); dump(t, &fl, 4);
+            __builtin_mxu3_ctcmxu(31, LI(mc)); fu_ffuiw(&rb, (const v16u32 *)L(P_w[a])); fl = __builtin_mxu3_cfcmxu(31);
+            snprintf(t, sizeof t, "x_fmodes|ffuiw|m%u|s%d", mode, a); dump(t, &rb, 64); dump(t, &fl, 4);
+            (void)s2;
+        }
+    }
+    __builtin_mxu3_ctcmxu(31, LI(old));
+}
+#define TF_x_fmodes x_fmodes
+#else
+#define TF_x_fmodes 0
+#endif
+
+#if !defined(ONLY) || defined(ONLY_x_branch_cond)
+/* branch builtins used as real conditions (the compiler fuses them into branches) */
+#define BR(nm, T, k) \
+    for (s = 0; s < NS; s++) { \
+        T v = *(const T *)L(P_##k[s]); \
+        int c = 0; \
+        if (__builtin_mxu3_##nm(v)) c += 1; else c += 2; \
+        if (!__builtin_mxu3_##nm(v)) c += 4; \
+        while (__builtin_mxu3_##nm(v) && c < 100) { c += 10; v = (T)__builtin_mxu3_subb((v64i8)v, (v64i8)v); } \
+        snprintf(t, sizeof t, "x_branch_cond|%s|s%d", #nm, s); dump(t, &c, 4); }
+static void x_branch_cond(void)
+{
+    int s; char t[64];
+    BR(bnezb, v64u8, b) BR(bnezv, v64u8, b) BR(beqzb, v64u8, b) BR(beqzv, v64u8, b)
+    BR(bnezh, v32u16, h) BR(beqzh, v32u16, h) BR(bnezw, v16u32, w) BR(beqzw, v16u32, w)
+}
+#define TF_x_branch_cond x_branch_cond
+#else
+#define TF_x_branch_cond 0
+#endif
+
+#if !defined(ONLY) || defined(ONLY_x_ls_postinc)
+/* chains of la/sa with a moving pointer: the pattern the vendor peepholes turn into
+   the post-increment lu/su forms; prints the final pointer values too */
+#define LW1(i) v = __builtin_mxu3_law(v, i, p, 0); p++;
+#define SW1(i) __builtin_mxu3_saw(v, i, q, 0); q++;
+#define LD1(i) d = __builtin_mxu3_lad(d, i, pd, 0); pd++;
+#define SD1(i) __builtin_mxu3_sad(d, i, qd, 0); qd++;
+#define LQ1(i) w = __builtin_mxu3_laq(w, i, pq, 0); pq++;
+#define SQ1(i) __builtin_mxu3_saq(w, i, qq, 0); qq++;
+#define LO1(i) o = __builtin_mxu3_lao(o, i, po, 0); po++;
+#define SO1(i) __builtin_mxu3_sao(o, i, qo, 0); qo++;
+static void x_ls_postinc(void)
+{
+    unsigned *p, *q; unsigned long long *pd, *qd; unsigned long long (*pq)[2], (*qq)[2]; unsigned long long (*po)[4], (*qo)[4];
+    v16u32 v = *(const v16u32 *)L(P_w[7]); v8u64 d = *(const v8u64 *)L(P_d[5]);
+    v4u128 w = *(const v4u128 *)L(P_d[6]); v2u256 o = *(const v2u256 *)L(P_d[7]);
+    unsigned long pv;
+    char t[64];
+
+    memreset(); p = (unsigned *)L(mem); q = (unsigned *)L(mem + 512);
+    LW1(0) LW1(1) LW1(2) LW1(3) LW1(4) LW1(5) LW1(6) LW1(7) LW1(8) LW1(9) LW1(10) LW1(11) LW1(12) LW1(13) LW1(14) LW1(15)
+    SW1(15) SW1(14) SW1(13) SW1(12) SW1(11) SW1(10) SW1(9) SW1(8) SW1(7) SW1(6) SW1(5) SW1(4) SW1(3) SW1(2) SW1(1) SW1(0)
+    pv = (unsigned long)p - (unsigned long)mem; dump("x_ls_postinc|w|p", &pv, sizeof pv);
+    pv = (unsigned long)q - (unsigned long)mem; dump("x_ls_postinc|w|q", &pv, sizeof pv);
+    dump("x_ls_postinc|w|v", &v, 64); memdiff("x_ls_postinc|w|mem");
+
+    memreset(); pd = (unsigned long long *)L(mem); qd = (unsigned long long *)L(mem + 512);
+    LD1(0) LD1(1) LD1(2) LD1(3) LD1(4) LD1(5) LD1(6) LD1(7)
+    SD1(7) SD1(6) SD1(5) SD1(4) SD1(3) SD1(2) SD1(1) SD1(0)
+    pv = (unsigned long)pd - (unsigned long)mem; dump("x_ls_postinc|d|p", &pv, sizeof pv);
+    pv = (unsigned long)qd - (unsigned long)mem; dump("x_ls_postinc|d|q", &pv, sizeof pv);
+    dump("x_ls_postinc|d|v", &d, 64); memdiff("x_ls_postinc|d|mem");
+
+    memreset(); pq = (void *)L(mem); qq = (void *)L(mem + 512);
+    LQ1(0) LQ1(1) LQ1(2) LQ1(3)
+    SQ1(3) SQ1(2) SQ1(1) SQ1(0)
+    pv = (unsigned long)pq - (unsigned long)mem; dump("x_ls_postinc|q|p", &pv, sizeof pv);
+    pv = (unsigned long)qq - (unsigned long)mem; dump("x_ls_postinc|q|q", &pv, sizeof pv);
+    dump("x_ls_postinc|q|v", &w, 64); memdiff("x_ls_postinc|q|mem");
+
+    memreset(); po = (void *)L(mem); qo = (void *)L(mem + 512);
+    LO1(0) LO1(1)
+    SO1(1) SO1(0)
+    pv = (unsigned long)po - (unsigned long)mem; dump("x_ls_postinc|o|p", &pv, sizeof pv);
+    pv = (unsigned long)qo - (unsigned long)mem; dump("x_ls_postinc|o|q", &pv, sizeof pv);
+    dump("x_ls_postinc|o|v", &o, 64); memdiff("x_ls_postinc|o|mem");
+    (void)t;
+}
+#define TF_x_ls_postinc x_ls_postinc
+#else
+#define TF_x_ls_postinc 0
+#endif
+
+#if !defined(ONLY) || defined(ONLY_x_ls_loop)
+/* runtime-length loops with one fixed lane: the pointer bump directly follows the
+   access, which is what the vendor turns into the post-increment lu/su forms */
+static void x_ls_loop(void)
+{
+    unsigned *p, *q; unsigned long long *pd, *qd; unsigned long long (*pq)[2], (*qq)[2]; unsigned long long (*po)[4], (*qo)[4];
+    v16u32 v = *(const v16u32 *)L(P_w[7]); v8u64 d = *(const v8u64 *)L(P_d[5]);
+    v4u128 w = *(const v4u128 *)L(P_d[6]); v2u256 o = *(const v2u256 *)L(P_d[7]);
+    unsigned long pv;
+    int n;
+
+    memreset(); p = (unsigned *)L(mem); q = (unsigned *)L(mem + 512);
+    for (n = LI(5); n > 0; n--) { v = __builtin_mxu3_law(v, 3, p, 0); p++; }
+    for (n = LI(6); n > 0; n--) { __builtin_mxu3_saw(v, 3, q, 0); q++; }
+    pv = (unsigned long)p - (unsigned long)mem; dump("x_ls_loop|w|p", &pv, sizeof pv);
+    pv = (unsigned long)q - (unsigned long)mem; dump("x_ls_loop|w|q", &pv, sizeof pv);
+    dump("x_ls_loop|w|v", &v, 64); memdiff("x_ls_loop|w|mem");
+
+    memreset(); pd = (unsigned long long *)L(mem); qd = (unsigned long long *)L(mem + 512);
+    for (n = LI(5); n > 0; n--) { d = __builtin_mxu3_lad(d, 2, pd, 0); pd++; }
+    for (n = LI(6); n > 0; n--) { __builtin_mxu3_sad(d, 2, qd, 0); qd++; }
+    pv = (unsigned long)pd - (unsigned long)mem; dump("x_ls_loop|d|p", &pv, sizeof pv);
+    pv = (unsigned long)qd - (unsigned long)mem; dump("x_ls_loop|d|q", &pv, sizeof pv);
+    dump("x_ls_loop|d|v", &d, 64); memdiff("x_ls_loop|d|mem");
+
+    memreset(); pq = (void *)L(mem); qq = (void *)L(mem + 512);
+    for (n = LI(3); n > 0; n--) { w = __builtin_mxu3_laq(w, 1, pq, 0); pq++; }
+    for (n = LI(4); n > 0; n--) { __builtin_mxu3_saq(w, 1, qq, 0); qq++; }
+    pv = (unsigned long)pq - (unsigned long)mem; dump("x_ls_loop|q|p", &pv, sizeof pv);
+    pv = (unsigned long)qq - (unsigned long)mem; dump("x_ls_loop|q|q", &pv, sizeof pv);
+    dump("x_ls_loop|q|v", &w, 64); memdiff("x_ls_loop|q|mem");
+
+    memreset(); po = (void *)L(mem); qo = (void *)L(mem + 512);
+    for (n = LI(3); n > 0; n--) { o = __builtin_mxu3_lao(o, 1, po, 0); po++; }
+    for (n = LI(3); n > 0; n--) { __builtin_mxu3_sao(o, 0, qo, 0); qo++; }
+    pv = (unsigned long)po - (unsigned long)mem; dump("x_ls_loop|o|p", &pv, sizeof pv);
+    pv = (unsigned long)qo - (unsigned long)mem; dump("x_ls_loop|o|q", &pv, sizeof pv);
+    dump("x_ls_loop|o|v", &o, 64); memdiff("x_ls_loop|o|mem");
+}
+#define TF_x_ls_loop x_ls_loop
+#else
+#define TF_x_ls_loop 0
+#endif

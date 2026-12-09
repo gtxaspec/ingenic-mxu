@@ -1,0 +1,5600 @@
+[
+{
+"name": "bnezb",
+"ret": "SI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bnezh",
+"ret": "SI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bnezw",
+"ret": "SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bnezv",
+"ret": "SI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "beqzb",
+"ret": "SI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "beqzh",
+"ret": "SI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "beqzw",
+"ret": "SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "beqzv",
+"ret": "SI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ceqb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ceqh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ceqw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ceqzb",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ceqzh",
+"ret": "V32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ceqzw",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "clesb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "clesh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "clesw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cleub",
+"ret": "V64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cleuh",
+"ret": "V32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cleuw",
+"ret": "V16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "clezb",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "clezh",
+"ret": "V32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "clezw",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltsb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltsh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltsw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltub",
+"ret": "V64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltuh",
+"ret": "V32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltuw",
+"ret": "V16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltzb",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltzh",
+"ret": "V32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cltzw",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "addb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "addh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "addw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "addrw",
+"ret": "V1SI",
+"args": [
+"V1SI",
+"V1SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "addiw",
+"ret": "V1SI",
+"args": [
+"V1SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "subb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "subh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "subw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "waddsbl",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "waddsbh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "waddshl",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "waddshh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "waddubl",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "waddubh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wadduhl",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wadduhh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsubsbl",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsubsbh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsubshl",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsubshh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsububl",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsububh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsubuhl",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsubuhh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sum2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sum2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sum2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sum2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sum2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sum4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sum4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sum4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sum4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sum4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sumub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sumub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sumub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sumub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sumub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sumuh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sumuh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sumuh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sumuh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sumuh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sumsb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sumsb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sumsb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sumsb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sumsb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sumsh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sumsh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sumsh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sumsh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sumsh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1sumw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2sumw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4sumw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8sumw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16sumw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "absb",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "absh",
+"ret": "V32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "absw",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mulb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mulh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mulw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smulbe",
+"ret": "V32HI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smulbo",
+"ret": "V32HI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smulhe",
+"ret": "V16SI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smulho",
+"ret": "V16SI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "umulbe",
+"ret": "UV32HI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "umulbo",
+"ret": "UV32HI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "umulhe",
+"ret": "UV16SI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "umulho",
+"ret": "UV16SI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmulbl",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmulbh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmulhl",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmulhh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wumulbl",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wumulbh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wumulhl",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wumulhh",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mlaw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mlsw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smlahe",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smlaho",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smlshe",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "smlsho",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmlahl",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmlahh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmlshl",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "wsmlshh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1mac2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2mac2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4mac2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8mac2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16mac2bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1mac4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2mac4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4mac4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8mac4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16mac4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr1macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr2macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr4macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr8macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sr16macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s1macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s2macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s4macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s8macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s16macuub",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s1macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s2macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s4macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s8macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s16macsub",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s1macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s2macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s4macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s8macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s16macssb",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s1macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s2macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s4macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s8macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "s16macssh",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxab",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxah",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxaw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxsb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxsh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxsw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxub",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxuh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxuw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxu2bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "maxu4bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minab",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minah",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minaw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minsb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minsh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minsw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minub",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minuh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minuw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minu2bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "minu4bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsshb",
+"ret": "V32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsswb",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsswh",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsub2bi",
+"ret": "UV64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsub4bi",
+"ret": "UV64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuh2bi",
+"ret": "UV32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuh4bi",
+"ret": "UV32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuhb",
+"ret": "UV32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuw2bi",
+"ret": "UV16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuw4bi",
+"ret": "UV16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuwb",
+"ret": "UV16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satsuwh",
+"ret": "UV16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuub2bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuub4bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuuh2bi",
+"ret": "UV32HI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuuh4bi",
+"ret": "UV32HI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuuhb",
+"ret": "UV32HI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuuw4bi",
+"ret": "UV16SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuuwb",
+"ret": "UV16SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "satuuwh",
+"ret": "UV16SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "tocb",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "toch",
+"ret": "V32HI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "tocw",
+"ret": "V16SI",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "andv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "andnv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "andib",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "orv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ornv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "orib",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "xorv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "xornv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "xorib",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bselv",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "faddw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fsubw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fmulw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fcmulrw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fcmuliw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fcaddw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fmaxw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fmaxaw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fminw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fminaw",
+"ret": "V16SF",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fclassw",
+"ret": "V16SI",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fxas1w",
+"ret": "V16SF",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fxas2w",
+"ret": "V16SF",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fxas4w",
+"ret": "V16SF",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fxas8w",
+"ret": "V16SF",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fceqw",
+"ret": "V16SI",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fclew",
+"ret": "V16SI",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fcltw",
+"ret": "V16SI",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "fcorw",
+"ret": "V16SI",
+"args": [
+"V16SF",
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ffsiw",
+"ret": "V16SF",
+"args": [
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ffuiw",
+"ret": "V16SF",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ftsiw",
+"ret": "V16SI",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ftuiw",
+"ret": "UV16SI",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "frintw",
+"ret": "V16SI",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ftruncsw",
+"ret": "V16SI",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ftruncuw",
+"ret": "UV16SI",
+"args": [
+"V16SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sllb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sllh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sllw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srab",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srah",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sraw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlb",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srarb",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srarh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srarw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlrb",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlrh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlrw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sllib",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sllih",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "slliw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sraib",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sraih",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sraiw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlib",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlih",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srliw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srarib",
+"ret": "V64QI",
+"args": [
+"V64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srarih",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srariw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlrib",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlrih",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "srlriw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt1bi",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt2bi",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt4bi",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gtb",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gth",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt2w",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt4w",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt8w",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt2d",
+"ret": "V8DI",
+"args": [
+"V8DI",
+"SI",
+"V8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt4d",
+"ret": "V8DI",
+"args": [
+"V8DI",
+"SI",
+"V8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gt2q",
+"ret": "V4TI",
+"args": [
+"V4TI",
+"SI",
+"V4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuwll",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuwlh",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuwhl",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuwhh",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extudll",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extudlh",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extudhl",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extudhh",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuqll",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuqlh",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuqhl",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuqhh",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuoll",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuolh",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuohl",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuohh",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu1bil",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu2bil",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu4bil",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extubl",
+"ret": "UV32HI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuhl",
+"ret": "UV16SI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "exts1bil",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "exts2bil",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "exts4bil",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extsbl",
+"ret": "V32HI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extshl",
+"ret": "V16SI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu1bih",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu2bih",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu4bih",
+"ret": "UV64QI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extubh",
+"ret": "UV32HI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extuhh",
+"ret": "UV16SI",
+"args": [
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "exts1bih",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "exts2bih",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "exts4bih",
+"ret": "V64QI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extsbh",
+"ret": "V32HI",
+"args": [
+"V64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extshh",
+"ret": "V16SI",
+"args": [
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "extu3bw",
+"ret": "UV16SI",
+"args": [
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "repib",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "repih",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "repiw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "repid",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "repiq",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "repio",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "movw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "movd",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"UV8DI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "movq",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"UV4TI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "movo",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"UV2OI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "shufw2",
+"ret": "UV16SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "shufw4",
+"ret": "UV16SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "shufw8",
+"ret": "UV16SI",
+"args": [
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "shufd2",
+"ret": "UV8DI",
+"args": [
+"UV8DI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "shufd4",
+"ret": "UV8DI",
+"args": [
+"UV8DI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "shufq2",
+"ret": "UV4TI",
+"args": [
+"UV4TI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gshufw",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI",
+"UV16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gshufwb",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV16SI",
+"UV64QI"
+],
+"macro": "MXU3_ONLY_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": true,
+"mxu31": false
+},
+{
+"name": "gshufb",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_ONLY_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": true,
+"mxu31": false
+},
+{
+"name": "gshufwh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV16SI",
+"UV32HI"
+],
+"macro": "MXU3_ONLY_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": true,
+"mxu31": false
+},
+{
+"name": "gshufh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_ONLY_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": true,
+"mxu31": false
+},
+{
+"name": "ilve2bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilve4bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilveb",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilveh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvew",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilved",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"UV8DI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilveq",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilveo",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvo2bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvo4bi",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvob",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvoh",
+"ret": "UV32HI",
+"args": [
+"UV32HI",
+"UV32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvow",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"UV16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvod",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"UV8DI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvoq",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ilvoo",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"UV4TI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bshli",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bshri",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bshl",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "bshr",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mtcpuw",
+"ret": "SI",
+"args": [
+"V1SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mfcpuw",
+"ret": "V1SI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mtfpuw",
+"ret": "SF",
+"args": [
+"V1SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mffpuw",
+"ret": "V1SI",
+"args": [
+"SF"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cfcmxu",
+"ret": "USI",
+"args": [
+"USI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sumz",
+"ret": "V16SI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mfsumz",
+"ret": "V16SI",
+"args": [
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mxsum",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lih",
+"ret": "V32HI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "liw",
+"ret": "V16SI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "liwh",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "liwr",
+"ret": "V1SI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "cmvw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI",
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "pmaph",
+"ret": "V32HI",
+"args": [
+"V32HI",
+"V32HI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "pmapw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"V16SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "ctcmxu",
+"ret": "VOID",
+"args": [
+"USI",
+"USI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mfmxuw",
+"ret": "V1SI",
+"args": [
+"V16SI",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "mtmxuw",
+"ret": "V16SI",
+"args": [
+"V16SI",
+"SI",
+"V1SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lao",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law2b",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law2h",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law4b",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law4h",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law8b",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law8h",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law16b",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "law16h",
+"ret": "UV16SI",
+"args": [
+"UV16SI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad2b",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad2h",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad2w",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad4b",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad4h",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad4w",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad8b",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad8h",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lad8w",
+"ret": "UV8DI",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq2b",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq2h",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq2w",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq2d",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq4b",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq4h",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq4w",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "laq4d",
+"ret": "UV4TI",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lao2b",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lao2h",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lao2w",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lao2d",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "lao2q",
+"ret": "UV2OI",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "saw",
+"ret": "VOID",
+"args": [
+"UV16SI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sad",
+"ret": "VOID",
+"args": [
+"UV8DI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "saq",
+"ret": "VOID",
+"args": [
+"UV4TI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sao",
+"ret": "VOID",
+"args": [
+"UV2OI",
+"SI",
+"POINTER",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sad2w",
+"ret": "VOID",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sad4w",
+"ret": "VOID",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sad8w",
+"ret": "VOID",
+"args": [
+"UV8DI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "saq2w",
+"ret": "VOID",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "saq2d",
+"ret": "VOID",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "saq4w",
+"ret": "VOID",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "saq4d",
+"ret": "VOID",
+"args": [
+"UV4TI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sao2w",
+"ret": "VOID",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sao2d",
+"ret": "VOID",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "sao2q",
+"ret": "VOID",
+"args": [
+"UV2OI",
+"SI",
+"SI",
+"POINTER"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "nnrwr",
+"ret": "VOID",
+"args": [
+"V1SI",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "nnrrd",
+"ret": "V16SI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "nndwr",
+"ret": "VOID",
+"args": [
+"V16SI",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "nndrd",
+"ret": "V16SI",
+"args": [
+"SI"
+],
+"macro": "MXU3_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "nncmd",
+"ret": "VOID",
+"args": [
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "nnmac",
+"ret": "VOID",
+"args": [
+"V1SI",
+"SI"
+],
+"macro": "MXU3_NO_TARGET_BUILTIN",
+"src": "ingenic-mxu3.def",
+"only30": false,
+"mxu31": false
+},
+{
+"name": "gshufwb_1",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV16SI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_1_BUILTIN",
+"src": "ingenic-mxu3.1.def",
+"only30": false,
+"mxu31": true
+},
+{
+"name": "gshufwb_2",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV16SI",
+"UV64QI",
+"SI"
+],
+"macro": "MXU3_1_BUILTIN",
+"src": "ingenic-mxu3.1.def",
+"only30": false,
+"mxu31": true
+},
+{
+"name": "gshufvb",
+"ret": "UV64QI",
+"args": [
+"UV64QI",
+"UV64QI",
+"UV64QI"
+],
+"macro": "MXU3_1_BUILTIN",
+"src": "ingenic-mxu3.1.def",
+"only30": false,
+"mxu31": true
+}
+]
