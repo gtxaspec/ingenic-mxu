@@ -1,0 +1,107 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alfonso Gamboa <gtxent@gmail.com>
+Subject: [PATCH 1/4] mips: add Ingenic MXU3 ASE flags and register types
+
+ASE_MXU512 and ASE_MXU512_1 (MXU3.1), the VPR/VSR/VWR/MCS operand
+types and the ELF e_flags EF_MIPS_ARCH_MXU3 and
+EF_MIPS_ARCH_ASE_MXU3_EXT_ABI.
+---
+diff --git a/include/elf/mips.h b/include/elf/mips.h
+index 4fc190f4..4060ac18 100644
+--- a/include/elf/mips.h
++++ b/include/elf/mips.h
+@@ -219,6 +219,12 @@ END_RELOC_NUMBERS (R_MIPS_maxext)
+ /* Use MICROMIPS ISA extensions.  */
+ #define EF_MIPS_ARCH_ASE_MICROMIPS	0x02000000
+ 
++/* Use MXU3 ISA extensions ABI.  */
++#define EF_MIPS_ARCH_ASE_MXU3_EXT_ABI	0x01000000
++
++/* Use MXU3 ISA extensions.  */
++#define EF_MIPS_ARCH_MXU3	0x00000800
++
+ /* Four bit MIPS architecture field.  */
+ #define EF_MIPS_ARCH		0xf0000000
+ 
+diff --git a/include/opcode/mips.h b/include/opcode/mips.h
+index 1681dd69..0ae8276b 100644
+--- a/include/opcode/mips.h
++++ b/include/opcode/mips.h
+@@ -87,6 +87,10 @@ enum mips_operand_type {
+   /* Described by mips_int_operand.  */
+   OP_INT,
+ 
++  /* Described by mips_int_multi_operand: an integer whose bits are
++     spread over two to four separate instruction fields.  */
++  OP_INT_MULTI,
++
+   /* Described by mips_mapped_int_operand.  */
+   OP_MAPPED_INT,
+ 
+@@ -171,6 +175,10 @@ enum mips_operand_type {
+   /* An index selected by an integer, e.g. [1].  */
+   OP_IMM_INDEX,
+ 
++  /* An index that must always be literal 0, e.g. [0].  Used by some
++     Ingenic MXU3 store instructions where the index field is hardwired.  */
++  OP_IMM0_INDEX,
++
+   /* An index selected by a register, e.g. [$2].  */
+   OP_REG_INDEX,
+ 
+@@ -239,7 +247,19 @@ enum mips_reg_operand_type {
+   OP_REG_MXU128,
+ 
+   /* Ingenic MXU2 control registers.  */
+-  OP_REG_MXU128_CR
++  OP_REG_MXU128_CR,
++
++  /* Ingenic MXU3 vector pair registers $vr0-$vr31 (512-bit).  */
++  OP_REG_MXU512,
++
++  /* Ingenic MXU3 vector scalar registers $vsr0-$vsr3.  */
++  OP_REG_MXU512_VSR,
++
++  /* Ingenic MXU3 vector wide registers $vwr0-$vwr31.  */
++  OP_REG_MXU512_VWR,
++
++  /* Ingenic MXU3 multiplier control & status registers $mcs0-$mcs3.  */
++  OP_REG_MXU512_MCS
+ };
+ 
+ /* Base class for all operands.  */
+@@ -280,6 +300,21 @@ struct mips_int_operand
+   bool print_hex;
+ };
+ 
++/* An integer operand encoded in up to four disjoint instruction fields.
++   ROOT describes the whole value (its size is the total width); segment N
++   holds bits SEG[N].shift ... of the biased, unshifted value and lives in
++   the field SEG[N].field.  */
++struct mips_int_multi_operand
++{
++  struct mips_int_operand root;
++  unsigned int nseg;
++  struct
++  {
++    unsigned int shift;
++    struct mips_operand field;
++  } seg[4];
++};
++
+ /* Uses a lookup table to describe a small integer operand.  */
+ struct mips_mapped_int_operand
+ {
+@@ -1074,6 +1109,12 @@ static const unsigned int mips_isa_table[] = {
+ /* Ingenic MXU2 128-bit SIMD (XBurst1/XBurst2 COP2).  */
+ #define ASE_MXU128		0x04000000
+ 
++/* Ingenic XBurst2 MXU3 SIMD512 ASE.  */
++#define ASE_MXU512		0x08000000
++
++/* Ingenic XBurst2 MXU3.1 SIMD512 ASE additions.  */
++#define ASE_MXU512_1		0x10000000
++
+ /* MIPS ISA defines, use instead of hardcoding ISA level.  */
+ 
+ #define       ISA_UNKNOWN     0               /* Gas internal use.  */

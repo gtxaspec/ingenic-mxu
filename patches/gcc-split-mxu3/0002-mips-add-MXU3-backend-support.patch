@@ -1,0 +1,2667 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alfonso Gamboa <gtxent@gmail.com>
+Subject: [PATCH 2/4] mips: add MXU3 register, move, ABI and builtin support
+
+Register-file hooks, 512-bit moves (two LAO/SAO), reload and
+allocation steering (VPR/VSR/VWR), the extended SIMD ABI, the builtin
+expander, constant and variable permutes, vectorizer hooks, the A1
+LUW/LUD SYNC workaround check, operand predicates and constraints.
+---
+diff --git a/gcc/config/mips/constraints.md b/gcc/config/mips/constraints.md
+index 95020f1ee..5daf9a3d3 100644
+--- a/gcc/config/mips/constraints.md
++++ b/gcc/config/mips/constraints.md
+@@ -90,6 +90,14 @@
+ (define_register_constraint "D" "COP3_REGS"
+   "@internal")
+ 
++(define_register_constraint "T" "ISA_HAS_MXU3 ? VSR_REGS : NO_REGS"
++  "@internal
++   The MXU3 vector sum registers (VSR).")
++
++(define_register_constraint "w" "ISA_HAS_MXU3 ? VWR_REGS : NO_REGS"
++  "@internal
++   The MXU3 vector word registers (VWR).")
++
+ ;; Registers that can be used as the target of multiply-accumulate
+ ;; instructions.  The core MIPS32 ISA provides a hi/lo madd,
+ ;; but the DSP version allows any accumulator target.
+@@ -431,3 +439,16 @@
+   "@internal"
+   (and (match_code "const_vector")
+        (match_test "mips_const_vector_same_int_p (op, mode, -16384, 16383)")))
++
++(define_constraint "YX"
++  "@internal
++   A replicated MXU3 vector constant that LIH/LIW/LIWH can load."
++  (and (match_code "const_vector")
++       (ior (and (match_test "mode == V64QImode")
++		 (match_test "mips_const_vector_same_int_p (op, mode, -256, 255)"))
++	    (and (match_test "mode == V32HImode")
++		 (match_test "mips_const_vector_same_int_p (op, mode, -32768, 32767)"))
++	    (and (match_test "mode == V16SImode")
++		 (match_test "mips_const_vector_same_int_p (op, mode, -2147483648, 2147483647)"))
++	    (and (match_test "mode == V1SImode")
++		 (match_test "mips_const_vector_same_int_p (op, mode, -512, 511)")))))
+diff --git a/gcc/config/mips/mips-ftypes.def b/gcc/config/mips/mips-ftypes.def
+index eb1d21a6e..bcf67f046 100644
+--- a/gcc/config/mips/mips-ftypes.def
++++ b/gcc/config/mips/mips-ftypes.def
+@@ -288,3 +288,123 @@ DEF_MIPS_FTYPE (2, (VOID, V4QI, V4QI))
+ DEF_MIPS_FTYPE (3, (VOID, V4SF, POINTER, SI))
+ DEF_MIPS_FTYPE (3, (VOID, V4SI, CVPOINTER, SI))
+ DEF_MIPS_FTYPE (3, (VOID, V8HI, CVPOINTER, SI))
++
++/* Ingenic MXU3.  */
++DEF_MIPS_FTYPE (1, (SF, V1SI))
++DEF_MIPS_FTYPE (1, (SI, UV16SI))
++DEF_MIPS_FTYPE (1, (SI, UV32HI))
++DEF_MIPS_FTYPE (1, (SI, UV64QI))
++DEF_MIPS_FTYPE (1, (SI, V1SI))
++DEF_MIPS_FTYPE (1, (USI, USI))
++DEF_MIPS_FTYPE (1, (UV16SI, UV16SI))
++DEF_MIPS_FTYPE (2, (UV16SI, UV16SI, SI))
++DEF_MIPS_FTYPE (4, (UV16SI, UV16SI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (UV16SI, UV16SI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (4, (UV16SI, UV16SI, SI, UV16SI, SI))
++DEF_MIPS_FTYPE (3, (UV16SI, UV16SI, SI, UV32HI))
++DEF_MIPS_FTYPE (3, (UV16SI, UV16SI, SI, UV64QI))
++DEF_MIPS_FTYPE (4, (UV16SI, UV16SI, SI, UV64QI, UV64QI))
++DEF_MIPS_FTYPE (5, (UV16SI, UV16SI, SI, UV64QI, UV64QI, SI))
++DEF_MIPS_FTYPE (2, (UV16SI, UV16SI, UV16SI))
++DEF_MIPS_FTYPE (4, (UV16SI, UV16SI, UV16SI, UV16SI, SI))
++DEF_MIPS_FTYPE (2, (UV16SI, UV16SI, UV32HI))
++DEF_MIPS_FTYPE (1, (UV16SI, UV32HI))
++DEF_MIPS_FTYPE (2, (UV16SI, UV32HI, UV32HI))
++DEF_MIPS_FTYPE (1, (UV16SI, UV64QI))
++DEF_MIPS_FTYPE (1, (UV16SI, V16SF))
++DEF_MIPS_FTYPE (1, (UV16SI, V16SI))
++DEF_MIPS_FTYPE (4, (UV2OI, UV2OI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (UV2OI, UV2OI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (4, (UV2OI, UV2OI, SI, UV2OI, SI))
++DEF_MIPS_FTYPE (1, (UV32HI, UV32HI))
++DEF_MIPS_FTYPE (2, (UV32HI, UV32HI, SI))
++DEF_MIPS_FTYPE (3, (UV32HI, UV32HI, UV16SI, UV32HI))
++DEF_MIPS_FTYPE (2, (UV32HI, UV32HI, UV32HI))
++DEF_MIPS_FTYPE (3, (UV32HI, UV32HI, UV32HI, UV32HI))
++DEF_MIPS_FTYPE (2, (UV32HI, UV32HI, UV64QI))
++DEF_MIPS_FTYPE (1, (UV32HI, UV64QI))
++DEF_MIPS_FTYPE (2, (UV32HI, UV64QI, UV64QI))
++DEF_MIPS_FTYPE (1, (UV32HI, V32HI))
++DEF_MIPS_FTYPE (1, (UV4TI, UV4TI))
++DEF_MIPS_FTYPE (2, (UV4TI, UV4TI, SI))
++DEF_MIPS_FTYPE (4, (UV4TI, UV4TI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (UV4TI, UV4TI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (4, (UV4TI, UV4TI, SI, UV4TI, SI))
++DEF_MIPS_FTYPE (2, (UV4TI, UV4TI, UV4TI))
++DEF_MIPS_FTYPE (3, (UV4TI, UV4TI, UV4TI, SI))
++DEF_MIPS_FTYPE (3, (UV4TI, UV4TI, UV8DI, SI))
++DEF_MIPS_FTYPE (1, (UV64QI, UV64QI))
++DEF_MIPS_FTYPE (2, (UV64QI, UV64QI, SI))
++DEF_MIPS_FTYPE (3, (UV64QI, UV64QI, UV16SI, UV64QI))
++DEF_MIPS_FTYPE (4, (UV64QI, UV64QI, UV16SI, UV64QI, SI))
++DEF_MIPS_FTYPE (2, (UV64QI, UV64QI, UV64QI))
++DEF_MIPS_FTYPE (3, (UV64QI, UV64QI, UV64QI, UV64QI))
++DEF_MIPS_FTYPE (1, (UV64QI, V64QI))
++DEF_MIPS_FTYPE (1, (UV8DI, UV8DI))
++DEF_MIPS_FTYPE (2, (UV8DI, UV8DI, SI))
++DEF_MIPS_FTYPE (4, (UV8DI, UV8DI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (UV8DI, UV8DI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (4, (UV8DI, UV8DI, SI, UV8DI, SI))
++DEF_MIPS_FTYPE (3, (UV8DI, UV8DI, UV16SI, SI))
++DEF_MIPS_FTYPE (2, (UV8DI, UV8DI, UV8DI))
++DEF_MIPS_FTYPE (1, (V16SF, UV16SI))
++DEF_MIPS_FTYPE (1, (V16SF, V16SF))
++DEF_MIPS_FTYPE (2, (V16SF, V16SF, V16SF))
++DEF_MIPS_FTYPE (1, (V16SF, V16SI))
++DEF_MIPS_FTYPE (1, (V16SI, POINTER))
++DEF_MIPS_FTYPE (1, (V16SI, SI))
++DEF_MIPS_FTYPE (2, (V16SI, UV16SI, UV16SI))
++DEF_MIPS_FTYPE (1, (V16SI, V16SF))
++DEF_MIPS_FTYPE (2, (V16SI, V16SF, V16SF))
++DEF_MIPS_FTYPE (1, (V16SI, V16SI))
++DEF_MIPS_FTYPE (2, (V16SI, V16SI, POINTER))
++DEF_MIPS_FTYPE (2, (V16SI, V16SI, SI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, SI, V16SI))
++DEF_MIPS_FTYPE (4, (V16SI, V16SI, SI, V16SI, SI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, SI, V1SI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, SI, V32HI))
++DEF_MIPS_FTYPE (4, (V16SI, V16SI, SI, V32HI, V32HI))
++DEF_MIPS_FTYPE (5, (V16SI, V16SI, SI, V32HI, V32HI, SI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, SI, V64QI))
++DEF_MIPS_FTYPE (4, (V16SI, V16SI, SI, V64QI, UV64QI))
++DEF_MIPS_FTYPE (5, (V16SI, V16SI, SI, V64QI, UV64QI, SI))
++DEF_MIPS_FTYPE (4, (V16SI, V16SI, SI, V64QI, V64QI))
++DEF_MIPS_FTYPE (5, (V16SI, V16SI, SI, V64QI, V64QI, SI))
++DEF_MIPS_FTYPE (2, (V16SI, V16SI, V16SI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, V16SI, V16SI))
++DEF_MIPS_FTYPE (4, (V16SI, V16SI, V16SI, V16SI, SI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, V16SI, V32HI))
++DEF_MIPS_FTYPE (2, (V16SI, V16SI, V32HI))
++DEF_MIPS_FTYPE (3, (V16SI, V16SI, V32HI, V32HI))
++DEF_MIPS_FTYPE (1, (V16SI, V32HI))
++DEF_MIPS_FTYPE (2, (V16SI, V32HI, V32HI))
++DEF_MIPS_FTYPE (1, (V1SI, SF))
++DEF_MIPS_FTYPE (1, (V1SI, SI))
++DEF_MIPS_FTYPE (2, (V1SI, V16SI, SI))
++DEF_MIPS_FTYPE (2, (V1SI, V1SI, SI))
++DEF_MIPS_FTYPE (2, (V1SI, V1SI, V1SI))
++DEF_MIPS_FTYPE (1, (V32HI, SI))
++DEF_MIPS_FTYPE (2, (V32HI, UV32HI, UV32HI))
++DEF_MIPS_FTYPE (1, (V32HI, V32HI))
++DEF_MIPS_FTYPE (2, (V32HI, V32HI, SI))
++DEF_MIPS_FTYPE (2, (V32HI, V32HI, V32HI))
++DEF_MIPS_FTYPE (2, (V32HI, V32HI, V64QI))
++DEF_MIPS_FTYPE (1, (V32HI, V64QI))
++DEF_MIPS_FTYPE (2, (V32HI, V64QI, V64QI))
++DEF_MIPS_FTYPE (4, (V4TI, V4TI, SI, V4TI, SI))
++DEF_MIPS_FTYPE (2, (V64QI, UV64QI, UV64QI))
++DEF_MIPS_FTYPE (1, (V64QI, V64QI))
++DEF_MIPS_FTYPE (2, (V64QI, V64QI, SI))
++DEF_MIPS_FTYPE (2, (V64QI, V64QI, V64QI))
++DEF_MIPS_FTYPE (4, (V8DI, V8DI, SI, V8DI, SI))
++DEF_MIPS_FTYPE (1, (VOID, SI))
++DEF_MIPS_FTYPE (2, (VOID, USI, USI))
++DEF_MIPS_FTYPE (4, (VOID, UV16SI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (VOID, UV2OI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (VOID, UV2OI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (4, (VOID, UV4TI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (VOID, UV4TI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (4, (VOID, UV8DI, SI, POINTER, SI))
++DEF_MIPS_FTYPE (4, (VOID, UV8DI, SI, SI, POINTER))
++DEF_MIPS_FTYPE (2, (VOID, V16SI, SI))
++DEF_MIPS_FTYPE (2, (VOID, V1SI, SI))
+diff --git a/gcc/config/mips/mips-protos.h b/gcc/config/mips/mips-protos.h
+index befc181fe..0dbd39f0e 100644
+--- a/gcc/config/mips/mips-protos.h
++++ b/gcc/config/mips/mips-protos.h
+@@ -350,6 +350,7 @@ extern void mips_expand_atomic_qihi (union mips_gen_fn_ptrs,
+ 				     rtx, rtx, rtx, rtx);
+ 
+ extern void mips_expand_vector_init (rtx, rtx);
++extern void mips_expand_mxu3_vec_perm (rtx *);
+ extern void mips_expand_vec_unpack (rtx op[2], bool, bool);
+ extern void mips_expand_vec_reduc (rtx, rtx, rtx (*)(rtx, rtx, rtx));
+ extern void mips_expand_msa_reduc (rtx (*)(rtx, rtx, rtx), rtx, rtx);
+@@ -357,6 +358,9 @@ extern void mips_split_mxu2_insert_d(rtx,rtx,rtx,rtx);
+ extern void mips_split_mxu2_mfcpu_d(rtx,rtx);
+ extern void mips_split_mxu2_mtcpu_d(rtx,rtx,rtx,rtx(*)(rtx,rtx,rtx));
+ extern void mips_expand_mxu2_branch(rtx*,rtx(*)(rtx,rtx,rtx));
++extern void mips_expand_mxu3_branch (rtx *, rtx (*)(rtx, rtx, rtx));
++extern bool mips_mxu3_1bit_select_p (rtx, machine_mode);
++extern bool mips_mxu3_fix_bug_for_a1_split_p (rtx_insn *);
+ extern void mips_expand_vec_minmax (rtx, rtx, rtx,
+ 				    rtx (*) (rtx, rtx, rtx), bool);
+ 
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 40f9dbf6b..d1e389b30 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -215,6 +215,8 @@ enum mips_ucbranch_type
+ #define MIPS_FTYPE_NAME2(A, B, C) MIPS_##A##_FTYPE_##B##_##C
+ #define MIPS_FTYPE_NAME3(A, B, C, D) MIPS_##A##_FTYPE_##B##_##C##_##D
+ #define MIPS_FTYPE_NAME4(A, B, C, D, E) MIPS_##A##_FTYPE_##B##_##C##_##D##_##E
++#define MIPS_FTYPE_NAME5(A, B, C, D, E, F) \
++  MIPS_##A##_FTYPE_##B##_##C##_##D##_##E##_##F
+ 
+ /* Classifies the prototype of a built-in function.  */
+ enum mips_function_type {
+@@ -338,6 +340,10 @@ struct mips_arg_info {
+      would have been if we hadn't run out of registers.  */
+   bool fpr_p;
+ 
++  /* True if the argument is passed in a VPR, or would have been if we
++     had not run out of registers.  Only for the MXU3 extended SIMD ABI.  */
++  bool vpr_p;
++
+   /* The number of words passed in registers, rounded up.  */
+   unsigned int reg_words;
+ 
+@@ -602,7 +608,12 @@ const enum reg_class mips_regno_to_class[FIRST_PSEUDO_REGISTER] = {
+   COP3_REGS,	COP3_REGS,	COP3_REGS,	COP3_REGS,
+   DSP_ACC_REGS,	DSP_ACC_REGS,	DSP_ACC_REGS,	DSP_ACC_REGS,
+   DSP_ACC_REGS,	DSP_ACC_REGS,	ALL_REGS,	ALL_REGS,
+-  ALL_REGS,	ALL_REGS,	ALL_REGS,	ALL_REGS
++  ALL_REGS,	ALL_REGS,	ALL_REGS,	ALL_REGS,
++  VSR_REGS,	VSR_REGS,	VSR_REGS,	VSR_REGS,
++  VWR_REGS,	VWR_REGS,	VWR_REGS,	VWR_REGS,
++  VWR_REGS,	VWR_REGS,	VWR_REGS,	VWR_REGS,
++  VWR_REGS,	VWR_REGS,	VWR_REGS,	VWR_REGS,
++  VWR_REGS,	VWR_REGS,	VWR_REGS,	VWR_REGS
+ };
+ 
+ static tree mips_handle_code_readable_attr (tree *, tree, tree, int, bool *);
+@@ -2546,7 +2557,8 @@ mips_symbol_insns (enum mips_symbol_type type, machine_mode mode)
+   /* MSA LD.* and ST.* cannot support loading symbols via an immediate
+      operand.  */
+   if (mode != MAX_MACHINE_MODE
+-      && (MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode)))
++      && (MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode)
++	  || MXU3_VPR_MODE_P (mode) || (ISA_HAS_MXU3 && mode == V1SImode)))
+     return 0;
+ 
+   return mips_symbol_insns_1 (type, mode) * (TARGET_MIPS16 ? 2 : 1);
+@@ -2672,6 +2684,19 @@ mips_valid_offset_p (rtx x, machine_mode mode)
+       && !SMALL_OPERAND (INTVAL (x) + GET_MODE_SIZE (mode) - UNITS_PER_WORD))
+     return false;
+ 
++  /* MXU3 LA and SA take a signed 5-bit offset scaled by the access size.
++     A 512-bit access is two 256-bit LAO/SAO, so both halves must fit.  */
++  if (ISA_HAS_MXU3 && (MXU3_VPR_MODE_P (mode) || mode == V1SImode))
++    {
++      int shift = mips_ldst_scaled_shift (mode);
++      if (!mips_signed_immediate_p (INTVAL (x), 5, shift))
++	return false;
++      if (MXU3_VPR_MODE_P (mode)
++	  && !mips_signed_immediate_p (INTVAL (x) + 32, 5, shift))
++	return false;
++      return true;
++    }
++
+   /* MSA LD.* and ST.* supports 10-bit signed offsets.  */
+   if ((MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode))
+       && !mips_signed_immediate_p (INTVAL (x), 10,
+@@ -2709,6 +2734,10 @@ mips_valid_lo_sum_p (enum mips_symbol_type symbol_type, machine_mode mode)
+   if (MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode))
+     return false;
+ 
++  /* Nor can the MXU3 loads and stores.  */
++  if (MXU3_VPR_MODE_P (mode) || (ISA_HAS_MXU3 && mode == V1SImode))
++    return false;
++
+   return true;
+ }
+ 
+@@ -2881,6 +2910,9 @@ mips_address_insns (rtx x, machine_mode mode, bool might_split_p)
+   int factor;
+   bool msa_p = (!might_split_p && MSA_SUPPORTED_MODE_P (mode));
+   bool mxu2_p = (!might_split_p && MXU2_SUPPORTED_MODE_P (mode));
++  bool mxu3_p = (!might_split_p
++		 && (MXU3_VPR_MODE_P (mode)
++		     || (ISA_HAS_MXU3 && mode == V1SImode)));
+ 
+   /* BLKmode is used for single unaligned loads and stores and should
+      not count as a multiword mode.  (GET_MODE_SIZE (BLKmode) is pretty
+@@ -2904,6 +2936,9 @@ mips_address_insns (rtx x, machine_mode mode, bool might_split_p)
+ 	    else
+ 	      return 0;
+ 	  }
++	if (mxu3_p)
++	  return mips_valid_offset_p (addr.offset, mode)
++		 ? (MXU3_VPR_MODE_P (mode) ? 2 : 1) : 0;
+ 	if (TARGET_MIPS16
+ 	    && !mips16_unextended_reference_p (mode, addr.reg,
+ 					       UINTVAL (addr.offset)))
+@@ -2911,13 +2946,14 @@ mips_address_insns (rtx x, machine_mode mode, bool might_split_p)
+ 	return factor;
+ 
+       case ADDRESS_LO_SUM:
+-	return msa_p ? 0 : TARGET_MIPS16 ? factor * 2 : factor;
++	return (msa_p || mxu3_p) ? 0 : TARGET_MIPS16 ? factor * 2 : factor;
+ 
+       case ADDRESS_CONST_INT:
+-	return msa_p ? 0 : factor;
++	return (msa_p || mxu3_p) ? 0 : factor;
+ 
+       case ADDRESS_SYMBOLIC:
+-	return msa_p ? 0 : factor * mips_symbol_insns (addr.symbol_type, mode);
++	return ((msa_p || mxu3_p) ? 0
++		: factor * mips_symbol_insns (addr.symbol_type, mode));
+       }
+   return 0;
+ }
+@@ -2946,7 +2982,16 @@ mips_signed_immediate_p (unsigned HOST_WIDE_INT x, int bits, int shift = 0)
+ int
+ mips_ldst_scaled_shift (machine_mode mode)
+ {
+-  int shift = exact_log2 (GET_MODE_UNIT_SIZE (mode));
++  int shift;
++
++  /* MXU3 offsets scale by the size of the access; a 512-bit vector is
++     accessed as two 256-bit halves.  */
++  if (ISA_HAS_MXU3
++      && (MXU3_VPR_MODE_P (mode) || mode == V1SImode
++	  || !VECTOR_MODE_P (mode)))
++    shift = MIN (exact_log2 (GET_MODE_SIZE (mode)), 5);
++  else
++    shift = exact_log2 (GET_MODE_UNIT_SIZE (mode));
+ 
+   if (shift < 0 || shift > 8)
+     gcc_unreachable ();
+@@ -3063,6 +3108,7 @@ mips_const_insns (rtx x)
+ 	return 1;
+       /* Fall through.  */
+     case CONST_DOUBLE:
++    case CONST_WIDE_INT:
+       /* Allow zeros for normal mode, where we can use $0.  */
+       return !TARGET_MIPS16 && x == CONST0_RTX (GET_MODE (x)) ? 1 : 0;
+ 
+@@ -3915,6 +3961,40 @@ mips_legitimize_const_move (machine_mode mode, rtx dest, rtx src)
+ bool
+ mips_legitimize_move (machine_mode mode, rtx dest, rtx src)
+ {
++  /* V1SI values live in VWRs: a word of a 512-bit vector is extracted
++     with MOVW, everything else goes through the VWR move pattern.  */
++  if (ISA_HAS_MXU3 && mode == V1SImode)
++    {
++      if (GET_CODE (src) == SUBREG
++	  && (GET_MODE (SUBREG_REG (src)) == V16SImode
++	      || GET_MODE (SUBREG_REG (src)) == V16SFmode))
++	{
++	  rtx reg = SUBREG_REG (src);
++	  if (GET_MODE (reg) != V16SImode)
++	    reg = simplify_gen_subreg (V16SImode, reg, GET_MODE (reg), 0);
++	  emit_insn (gen_mxu3_movw_v1si (dest, reg,
++					 GEN_INT (SUBREG_BYTE (src) >> 2)));
++	  return true;
++	}
++      if (!register_operand (dest, mode) && !register_operand (src, mode))
++	src = force_reg (mode, src);
++      emit_insn (gen_mxu3_vwr_move (dest, src));
++      return true;
++    }
++
++  /* A store of the SImode lowpart of a VWR is a SAW of the VWR itself;
++     reloading it as SImode would loop.  */
++  if (ISA_HAS_MXU3 && mode == SImode
++      && memory_operand (dest, mode)
++      && GET_CODE (src) == SUBREG
++      && GET_MODE (SUBREG_REG (src)) == V1SImode)
++    {
++      rtx addr = mips_force_address (XEXP (dest, 0), V1SImode);
++      emit_insn (gen_mxu3_vwr_move (gen_rtx_MEM (V1SImode, addr),
++				    SUBREG_REG (src)));
++      return true;
++    }
++
+   /* Both src and dest are non-registers;  one special case is supported where
+      the source is (const_int 0) and the store can source the zero register.
+      MIPS16 and MSA are never able to source the zero register directly in
+@@ -3922,7 +4002,8 @@ mips_legitimize_move (machine_mode mode, rtx dest, rtx src)
+   if (!register_operand (dest, mode)
+       && !register_operand (src, mode)
+       && (TARGET_MIPS16 || !const_0_operand (src, mode)
+-	  || MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode)))
++	  || MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode)
++	  || MXU3_SUPPORTED_MODE_P (mode)))
+     {
+       mips_emit_move (dest, force_reg (mode, src));
+       return true;
+@@ -4414,6 +4495,7 @@ mips_rtx_costs (rtx x, machine_mode mode, int outer_code,
+     case SYMBOL_REF:
+     case LABEL_REF:
+     case CONST_DOUBLE:
++    case CONST_WIDE_INT:
+       if (force_to_mem_operand (x, VOIDmode))
+ 	{
+ 	  *total = COSTS_N_INSNS (1);
+@@ -5067,6 +5149,10 @@ mips_split_move_p (rtx dest, rtx src, enum mips_split_type split_type)
+ 	return false;
+     }
+ 
++  /* MXU3 moves are output as one or two instructions, never split.  */
++  if (MXU3_VPR_MODE_P (GET_MODE (dest)))
++    return false;
++
+   /* Check if MSA moves need splitting.  */
+   if (MSA_SUPPORTED_MODE_P (GET_MODE (dest))
+       || MXU2_SUPPORTED_MODE_P (GET_MODE (dest)))
+@@ -5505,6 +5591,86 @@ mips_expand_mxu2_branch (rtx *operands, rtx (*gen_fn)(rtx, rtx, rtx))
+   LABEL_NUSES (labelE) = 1;
+ }
+ 
++/* Return true if the MXU3 LUW/LUD (or strided W/D load) INSN needs a
++   SYNC in front of it.  Some XBurst2 silicon returns stale data when one
++   of these follows earlier MXU3 loads in the same block too closely; this
++   mirrors the vendor compiler's rule.  */
++
++bool
++mips_mxu3_fix_bug_for_a1_split_p (rtx_insn *insn)
++{
++  int cnt = 0, max_cnt = 8, bug_insn = 0;
++
++  if (!TARGET_MXU3_FIX_A1
++      || !(cfun->machine->machine_reorg2_p && reload_completed))
++    return false;
++
++  for (rtx_insn *prev = PREV_INSN (insn);
++       prev && !NOTE_INSN_BASIC_BLOCK_P (prev);
++       prev = PREV_INSN (prev))
++    {
++      if (!NONDEBUG_INSN_P (prev))
++	continue;
++
++      rtx x = PATTERN (prev);
++      if (GET_CODE (x) == PARALLEL)
++	x = XVECEXP (x, 0, 0);
++      if (GET_CODE (x) != SET)
++	continue;
++
++      rtx dest = SET_DEST (x);
++      machine_mode mode = GET_MODE (dest);
++      if (!REG_P (dest) || !MXU3_SUPPORTED_MODE_P (mode))
++	continue;
++
++      int is_load_sync = get_attr_mxu3_type (prev) == MXU3_TYPE_LOAD_SYNC;
++      int is_load_bug = get_attr_mxu3_type (prev) == MXU3_TYPE_LOAD_BUG;
++      int is_load = is_load_sync + is_load_bug;
++      cnt += is_load;
++
++      if (mode == V16SImode || mode == V8DImode)
++	bug_insn |= is_load;
++
++      if (cnt > max_cnt - 1)
++	return true;
++      if (is_load_sync)
++	return false;
++    }
++
++  return !bug_insn;
++}
++
++/* Expand an MXU3 branch builtin: OPERANDS[0] = 1 if the branch is taken
++   on OPERANDS[1], else 0.  GEN_FN generates the branch insn.  */
++
++void
++mips_expand_mxu3_branch (rtx *operands, rtx (*gen_fn)(rtx, rtx, rtx))
++{
++  mips_expand_mxu2_branch (operands, gen_fn);
++}
++
++/* Return true if X selects exactly one element of MODE, as the element
++   mask of an LA/LU single-element load.  */
++
++bool
++mips_mxu3_1bit_select_p (rtx x, machine_mode mode)
++{
++  if (!CONST_INT_P (x))
++    return false;
++
++  unsigned HOST_WIDE_INT val = UINTVAL (x);
++  unsigned int nunits;
++  switch (mode)
++    {
++    case E_V16SImode: nunits = 16; break;
++    case E_V8DImode: nunits = 8; break;
++    case E_V4TImode: nunits = 4; break;
++    case E_V2OImode: nunits = 2; break;
++    default: return false;
++    }
++  return pow2p_hwi (val) && val < (HOST_WIDE_INT_1U << nunits);
++}
++
+ /* Return true if a move from SRC to DEST in INSN should be split.  */
+ 
+ bool
+@@ -5522,6 +5688,76 @@ mips_split_move_insn (rtx dest, rtx src, rtx insn)
+   mips_split_move (dest, src, mips_insn_split_type (insn), insn);
+ }
+ 
++/* Return the instructions for a 512-bit MXU3 move from SRC to DEST, one
++   of which is a VPR or VSR.  A memory access is two 256-bit LAO/SAO,
++   which address base + offset with no alignment requirement.  */
++
++static const char *
++mips_output_mxu3_move (rtx dest, rtx src)
++{
++  machine_mode mode = GET_MODE (dest);
++  rtx ops[2];
++
++  if (REG_P (dest) && REG_P (src))
++    {
++      if (MXU3_REG_P (REGNO (dest)) && MXU3_REG_P (REGNO (src)))
++	return "orv\t%w0,%w1,%w1";
++      if (VSR_REG_P (REGNO (dest)) && MXU3_REG_P (REGNO (src)))
++	return "mtsum\t%w0,%w1";
++      if (MXU3_REG_P (REGNO (dest)) && VSR_REG_P (REGNO (src)))
++	return "mfsum\t%w0,%w1";
++      gcc_unreachable ();
++    }
++
++  if (REG_P (dest) && MEM_P (src) && MXU3_REG_P (REGNO (dest)))
++    {
++      ops[0] = dest;
++      ops[1] = src;
++      output_asm_insn ("lao\t%w0[0],%1", ops);
++      ops[1] = adjust_address (src, OImode, 32);
++      output_asm_insn ("lao\t%w0[1],%1", ops);
++      return "";
++    }
++
++  if (REG_P (src) && MEM_P (dest) && MXU3_REG_P (REGNO (src)))
++    {
++      ops[0] = dest;
++      ops[1] = src;
++      output_asm_insn ("sao\t%w1[0],%0", ops);
++      ops[0] = adjust_address (dest, OImode, 32);
++      output_asm_insn ("sao\t%w1[1],%0", ops);
++      return "";
++    }
++
++  if (REG_P (dest) && GET_CODE (src) == CONST_VECTOR
++      && CONST_INT_P (CONST_VECTOR_ELT (src, 0))
++      && mips_const_vector_same_val_p (src, mode))
++    {
++      HOST_WIDE_INT val = INTVAL (CONST_VECTOR_ELT (src, 0));
++
++      if (VSR_REG_P (REGNO (dest)) && val == 0)
++	return "sumz\t%w0";
++      gcc_assert (MXU3_REG_P (REGNO (dest)));
++      if (val == 0)
++	return "liw\t%w0,0";
++      if (mode == V64QImode)
++	return "lih\t%w0,%Q1";
++      if (mode == V32HImode)
++	return "lih\t%w0,%H1";
++      gcc_assert (mode == V16SImode);
++      if (IN_RANGE (val, -32768, 32767))
++	return "liw\t%w0,%E1";
++      if (((val >> 16) & 0xffff) == (val & 0xffff))
++	return "lih\t%w0,%H1";
++      return "liw\t%w0,%I1\n\tliwh\t%w0,%J1";
++    }
++
++  if (REG_P (dest) && src == CONST0_RTX (mode))
++    return VSR_REG_P (REGNO (dest)) ? "sumz\t%w0" : "liw\t%w0,0";
++
++  gcc_unreachable ();
++}
++
+ /* Return the appropriate instructions to move SRC into DEST.  Assume
+    that SRC is operand 1 and DEST is operand 0.  */
+ 
+@@ -5539,6 +5775,10 @@ mips_output_move (rtx dest, rtx src)
+   if (mips_split_move_p (dest, src, SPLIT_IF_NECESSARY))
+     return "#";
+ 
++  if (MXU3_VPR_MODE_P (mode)
++      && (MXU3_REG_RTX_P (dest) || MXU3_REG_RTX_P (src)))
++    return mips_output_mxu3_move (dest, src);
++
+   if (msa_p
+       && dest_code == REG && FP_REG_P (REGNO (dest))
+       && src_code == CONST_VECTOR
+@@ -6367,7 +6607,8 @@ mips_init_cumulative_args (CUMULATIVE_ARGS *cum, tree fntype)
+ {
+   memset (cum, 0, sizeof (*cum));
+   cum->prototype = (fntype && prototype_p (fntype));
+-  cum->gp_reg_found = (cum->prototype && stdarg_p (fntype));
++  cum->stdarg = (cum->prototype && stdarg_p (fntype));
++  cum->gp_reg_found = cum->stdarg;
+ }
+ 
+ /* Fill INFO with information about a single argument.  CUM is the
+@@ -6460,6 +6701,31 @@ mips_get_arg_info (struct mips_arg_info *info, const CUMULATIVE_ARGS *cum,
+       gcc_unreachable ();
+     }
+ 
++  /* Named vector arguments of non-variadic functions go in VPRs; once the
++     VPRs run out they go on the stack, aligned to a whole VPR.  */
++  if (TARGET_MXU3 && TARGET_MXU3_EXT_ABI
++      && MXU3_SUPPORTED_MODE_P (mode) && mode != V1SImode
++      && named && !cum->stdarg)
++    {
++      info->fpr_p = false;
++      info->vpr_p = true;
++      info->reg_offset = cum->num_vprs;
++      info->stack_offset = ROUND_UP (cum->stack_words, 16);
++
++      if (info->reg_offset < MAX_ARGS_IN_REGISTERS)
++	{
++	  info->reg_words = num_words;
++	  info->stack_words = 0;
++	}
++      else
++	{
++	  info->stack_words = num_words;
++	  info->reg_words = 0;
++	}
++      return;
++    }
++  info->vpr_p = false;
++
+   /* See whether the argument has doubleword alignment.  */
+   doubleword_aligned_p = (mips_function_arg_boundary (mode, type)
+ 			  > BITS_PER_WORD);
+@@ -6494,6 +6760,12 @@ mips_get_arg_info (struct mips_arg_info *info, const CUMULATIVE_ARGS *cum,
+ static unsigned int
+ mips_arg_regno (const struct mips_arg_info *info, bool hard_float_p)
+ {
++  if (info->vpr_p)
++    {
++      gcc_assert (TARGET_MXU3 && TARGET_MXU3_EXT_ABI);
++      return VP_ARG_FIRST + info->reg_offset;
++    }
++
+   if (!info->fpr_p || !hard_float_p)
+     return GP_ARG_FIRST + info->reg_offset;
+   else if (mips_abi == ABI_32 && TARGET_DOUBLE_FLOAT && info->reg_offset > 0)
+@@ -6533,6 +6805,10 @@ mips_function_arg (cumulative_args_t cum_v, const function_arg_info &arg)
+ 	return NULL;
+     }
+ 
++  /* V1SImode values are never passed in registers.  */
++  if (TARGET_MXU3 && arg.mode == V1SImode)
++    return NULL;
++
+   mips_get_arg_info (&info, cum, arg.mode, arg.type, arg.named);
+ 
+   /* Return straight away if the whole argument is passed on the stack.  */
+@@ -6689,7 +6965,7 @@ mips_function_arg_advance (cumulative_args_t cum_v,
+ 
+   mips_get_arg_info (&info, cum, arg.mode, arg.type, arg.named);
+ 
+-  if (!info.fpr_p)
++  if (!info.fpr_p && !info.vpr_p)
+     cum->gp_reg_found = true;
+ 
+   /* See the comment above the CUMULATIVE_ARGS structure in mips.h for
+@@ -6703,7 +6979,9 @@ mips_function_arg_advance (cumulative_args_t cum_v,
+      num_gprs to MAX_ARGS_IN_REGISTERS if a doubleword-aligned
+      argument required us to skip the final GPR and pass the whole
+      argument on the stack.  */
+-  if (mips_abi != ABI_EABI || !info.fpr_p)
++  if (info.vpr_p && info.reg_words > 0)
++    cum->num_vprs++;
++  else if (mips_abi != ABI_EABI || !info.fpr_p)
+     cum->num_gprs = info.reg_offset + info.reg_words;
+   else if (info.reg_words > 0)
+     cum->num_fprs += MAX_FPRS_PER_FMT;
+@@ -6754,6 +7032,12 @@ mips_function_arg_boundary (machine_mode mode, const_tree type)
+   unsigned int alignment;
+   alignment = mips_function_arg_alignment (mode, type);
+ 
++  /* The value's type can be less aligned than the declared parameter
++     (e.g. a memcpy folded into an under-aligned load), but the callee
++     always expects the alignment of the mode.  */
++  if (MXU3_VPR_MODE_P (mode))
++    alignment = MAX (alignment, GET_MODE_ALIGNMENT (mode));
++
+   if (alignment < PARM_BOUNDARY)
+     alignment = PARM_BOUNDARY;
+   if (alignment > STACK_BOUNDARY)
+@@ -7020,6 +7304,84 @@ mips_return_fpr_pair (machine_mode mode,
+ 
+ }
+ 
++/* Under the MXU3 extended SIMD ABI, see whether VALTYPE is a record whose
++   fields are all 512-bit vectors (or arrays of them), at most four in
++   total.  If so, store their modes in MODES and return their number;
++   otherwise return 0.  */
++
++static int
++mips_mxu3_vpr_return_fields (const_tree valtype, machine_mode *modes)
++{
++  if (!TARGET_MXU3_EXT_ABI || TREE_CODE (valtype) != RECORD_TYPE)
++    return 0;
++
++  int i = 0;
++  for (tree field = TYPE_FIELDS (valtype); field; field = DECL_CHAIN (field))
++    {
++      if (TREE_CODE (field) != FIELD_DECL)
++	continue;
++
++      tree ftype = TREE_TYPE (field);
++      if (TREE_CODE (ftype) == ARRAY_TYPE
++	  && VECTOR_TYPE_P (TREE_TYPE (ftype)))
++	{
++	  machine_mode mode = TYPE_MODE (TREE_TYPE (ftype));
++	  if (!MXU3_SUPPORTED_MODE_P (mode) || mode == V1SImode)
++	    return 0;
++
++	  tree size_tree = TYPE_SIZE (ftype);
++	  if (size_tree == NULL_TREE || !tree_fits_uhwi_p (size_tree))
++	    return 0;
++
++	  HOST_WIDE_INT size = tree_to_uhwi (size_tree)
++			       / GET_MODE_BITSIZE (mode);
++	  if (i + size > 4)
++	    return 0;
++
++	  while (size-- > 0)
++	    modes[i++] = mode;
++	  continue;
++	}
++
++      if (!VECTOR_TYPE_P (ftype))
++	return 0;
++
++      machine_mode mode = TYPE_MODE (ftype);
++      if (!MXU3_SUPPORTED_MODE_P (mode) || mode == V1SImode)
++	return 0;
++
++      if (i == 4)
++	return 0;
++
++      modes[i++] = mode;
++    }
++
++  return i;
++}
++
++/* Return a PARALLEL of mode MODE that returns N values of modes MODES in
++   consecutive VPRs starting at VP_RETURN.  */
++
++static rtx
++mips_mxu3_return_vpr_aggregate (machine_mode mode, machine_mode *modes, int n)
++{
++  gcc_assert (n > 0 && n <= 4 && TARGET_MXU3_EXT_ABI);
++
++  unsigned int regno = VP_RETURN;
++  HOST_WIDE_INT offset = 0;
++  rtx par[4];
++
++  for (int i = 0; i < n; ++i)
++    {
++      par[i] = gen_rtx_EXPR_LIST (VOIDmode,
++				  gen_rtx_REG (modes[i], regno++),
++				  GEN_INT (offset));
++      offset += GET_MODE_SIZE (modes[i]);
++    }
++
++  return gen_rtx_PARALLEL (mode, gen_rtvec_v (n, par));
++}
++
+ /* Implement TARGET_FUNCTION_VALUE and TARGET_LIBCALL_VALUE.
+    For normal calls, VALTYPE is the return type and MODE is VOIDmode.
+    For libcalls, VALTYPE is null and MODE is the mode of the return value.  */
+@@ -7116,6 +7478,15 @@ mips_function_value_1 (const_tree valtype, const_tree fn_decl_or_type,
+ 				       int_byte_position (fields[1]));
+ 	}
+ 
++      /* Handle structures whose fields are returned in VPRs.  */
++      if (TARGET_MXU3 && TARGET_MXU3_EXT_ABI)
++	{
++	  machine_mode modes[4];
++	  int n = mips_mxu3_vpr_return_fields (valtype, modes);
++	  if (n > 1)
++	    return mips_mxu3_return_vpr_aggregate (mode, modes, n);
++	}
++
+       /* If a value is passed in the most significant part of a register, see
+ 	 whether we have to round the mode up to a whole number of words.  */
+       if (mips_return_in_msb (valtype))
+@@ -7132,7 +7503,8 @@ mips_function_value_1 (const_tree valtype, const_tree fn_decl_or_type,
+ 	 For example, "struct { some_type x; }" and "union { some_type x; }"
+ 	 are returned in the same way as a bare "some_type" would be.
+ 	 Other ABIs only use FPRs for scalar, complex or vector types.  */
+-      if (mips_abi != ABI_EABI && !FLOAT_TYPE_P (valtype))
++      if (mips_abi != ABI_EABI && !FLOAT_TYPE_P (valtype)
++	  && !TARGET_MXU3_EXT_ABI)
+ 	return gen_rtx_REG (mode, GP_RETURN);
+     }
+ 
+@@ -7156,6 +7528,10 @@ mips_function_value_1 (const_tree valtype, const_tree fn_decl_or_type,
+ 	}
+     }
+ 
++  if (TARGET_MXU3 && TARGET_MXU3_EXT_ABI
++      && MXU3_SUPPORTED_MODE_P (mode) && mode != V1SImode)
++    return gen_rtx_REG (mode, VP_RETURN);
++
+   return gen_rtx_REG (mode, GP_RETURN);
+ }
+ 
+@@ -7203,6 +7579,11 @@ mips_function_value_regno_p (const unsigned int regno)
+ 	  || regno == FP_RETURN + 3))
+     return true;
+ 
++  /* The extended SIMD ABI returns up to four vectors in $vr0-$vr3.  */
++  if (TARGET_MXU3 && TARGET_MXU3_EXT_ABI
++      && regno >= VP_RETURN && regno < VP_RETURN + 4)
++    return true;
++
+   return false;
+ }
+ 
+@@ -7215,6 +7596,20 @@ mips_function_value_regno_p (const unsigned int regno)
+ static bool
+ mips_return_in_memory (const_tree type, const_tree fndecl ATTRIBUTE_UNUSED)
+ {
++  if (TARGET_MXU3 && TYPE_MODE (type) == V1SImode)
++    return true;
++
++  if (TARGET_MXU3 && TARGET_MXU3_EXT_ABI)
++    {
++      machine_mode modes[4];
++
++      if (MXU3_SUPPORTED_MODE_P (TYPE_MODE (type)))
++	return false;
++
++      if (mips_mxu3_vpr_return_fields (type, modes) > 1)
++	return false;
++    }
++
+   if (TARGET_OLDABI)
+     /* Ensure that any floating point vector types are returned via memory
+        even if they are supported through a vector mode with some ASEs.  */
+@@ -8522,9 +8917,42 @@ mips_expand_call (enum mips_call_type type, rtx result, rtx addr,
+ 
+       pattern = fn (addr, args_size);
+     }
++  else if (GET_CODE (result) == PARALLEL && XVECLEN (result, 0) >= 3
++	   && XVECLEN (result, 0) <= 4)
++    {
++      /* Handle return values created by mips_mxu3_return_vpr_aggregate.  */
++      int nret = XVECLEN (result, 0);
++      rtx regs[4];
++
++      for (int i = 0; i < nret; ++i)
++	regs[i] = XEXP (XVECEXP (result, 0, i), 0);
++
++      if (nret == 3)
++	{
++	  if (type == MIPS_CALL_SIBCALL)
++	    pattern = gen_sibcall_value_triple_internal (regs[0], addr,
++							 args_size, regs[1],
++							 regs[2]);
++	  else
++	    pattern = gen_call_value_triple_internal (regs[0], addr, args_size,
++						      regs[1], regs[2]);
++	}
++      else
++	{
++	  if (type == MIPS_CALL_SIBCALL)
++	    pattern = gen_sibcall_value_quadruple_internal (regs[0], addr,
++							    args_size, regs[1],
++							    regs[2], regs[3]);
++	  else
++	    pattern = gen_call_value_quadruple_internal (regs[0], addr,
++							 args_size, regs[1],
++							 regs[2], regs[3]);
++	}
++    }
+   else if (GET_CODE (result) == PARALLEL && XVECLEN (result, 0) == 2)
+     {
+-      /* Handle return values created by mips_return_fpr_pair.  */
++      /* Handle return values created by mips_return_fpr_pair or
++	 mips_mxu3_return_vpr_aggregate.  */
+       rtx (*fn) (rtx, rtx, rtx, rtx);
+       rtx reg1, reg2;
+ 
+@@ -9890,6 +10318,43 @@ mips_print_operand (FILE *file, rtx op, int letter)
+ 	fprintf (file, "$w%s", &reg_names[REGNO (op)][2]);
+       else if (code == REG && MXU2_REG_P (REGNO (op)))
+ 	fprintf (file, "$v%s", &reg_names[REGNO (op)][2]);
++      else if (code == REG
++	       && (VSR_REG_P (REGNO (op)) || VWR_REG_P (REGNO (op))))
++	fputs (reg_names[REGNO (op)], file);
++      else
++	output_operand_lossage ("invalid use of '%%%c'", letter);
++      break;
++
++    case 'e':
++      /* The word slot of $vr31 that a VWR aliases.  */
++      if (code == REG && VWR_REG_P (REGNO (op)))
++	fprintf (file, "%d", REGNO (op) - VWR_REG_FIRST);
++      else
++	output_operand_lossage ("invalid use of '%%%c'", letter);
++      break;
++
++    case 'I':
++    case 'J':
++    case 'H':
++    case 'Q':
++      /* Pieces of a replicated MXU3 vector constant for LIW/LIWH/LIH:
++	 I = low half sign-extended, J = high half, H = low half,
++	 Q = low byte replicated into a halfword.  */
++      if (GET_CODE (op) == CONST_VECTOR
++	  && mips_const_vector_same_val_p (op, GET_MODE (op))
++	  && CONST_INT_P (CONST_VECTOR_ELT (op, 0)))
++	{
++	  unsigned HOST_WIDE_INT val = UINTVAL (CONST_VECTOR_ELT (op, 0));
++	  if (letter == 'I')
++	    fprintf (file, "%d", (int) (short) (val & 0xffff));
++	  else if (letter == 'J')
++	    fprintf (file, HOST_WIDE_INT_PRINT_DEC, (val >> 16) & 0xffff);
++	  else if (letter == 'H')
++	    fprintf (file, HOST_WIDE_INT_PRINT_UNSIGNED, val & 0xffff);
++	  else
++	    fprintf (file, HOST_WIDE_INT_PRINT_UNSIGNED,
++		     ((val & 0xff) << 8) | (val & 0xff));
++	}
+       else
+ 	output_operand_lossage ("invalid use of '%%%c'", letter);
+       break;
+@@ -10616,6 +11081,9 @@ mips_file_start (void)
+   else
+     fputs ("\t.module\tnooddspreg\n", asm_out_file);
+ 
++  if (TARGET_MXU3_EXT_ABI)
++    fputs ("\t.module\tmxu3extabi\n", asm_out_file);
++
+   fprintf (asm_out_file, "\t.module\tarch=%s\n", mips_arch_info->name);
+   /* FIXME: DSPR3 is not supported by GCC? gas does support it */
+   if (TARGET_DSPR2)
+@@ -11840,6 +12308,37 @@ mips_compute_frame_info (void)
+       frame->fp_sp_offset = offset - UNITS_PER_HWFPVALUE;
+     }
+ 
++  /* Find out which VPRs and VWRs we need to save.  */
++  if (ISA_HAS_MXU3 && TARGET_MXU3_EXT_ABI)
++    {
++      for (regno = COP2_REG_FIRST; regno <= COP2_REG_LAST; regno++)
++	if (mips_save_reg_p (regno))
++	  {
++	    frame->num_cop2_regs++;
++	    frame->cop2_mask |= 1U << (regno - COP2_REG_FIRST);
++	  }
++
++      if (frame->num_cop2_regs > 0)
++	{
++	  offset += MIPS_STACK_ALIGN (frame->num_cop2_regs
++				      * UNITS_PER_MXU3_REG);
++	  frame->cop2_sp_offset = offset - UNITS_PER_MXU3_REG;
++	}
++
++      for (regno = VWR_REG_FIRST; regno <= VWR_REG_LAST; regno++)
++	if (mips_save_reg_p (regno))
++	  {
++	    frame->num_vwr_regs++;
++	    frame->vwr_mask |= 1U << (regno - VWR_REG_FIRST);
++	  }
++
++      if (frame->num_vwr_regs > 0)
++	{
++	  offset += MIPS_STACK_ALIGN (frame->num_vwr_regs * UNITS_PER_WORD);
++	  frame->vwr_sp_offset = offset - UNITS_PER_WORD;
++	}
++    }
++
+   /* Add in space for the interrupt context information.  */
+   if (cfun->machine->interrupt_handler_p)
+     {
+@@ -11896,6 +12395,8 @@ mips_compute_frame_info (void)
+       && frame->num_acc == 0
+       && frame->num_cop0_regs == 0
+       && frame->num_fp == 0
++      && frame->num_cop2_regs == 0
++      && frame->num_vwr_regs == 0
+       && frame->num_gp > 0
+       && frame->num_gp <= MAX_ARGS_IN_REGISTERS
+       && !GENERATE_MIPS16E_SAVE_RESTORE
+@@ -11927,6 +12428,10 @@ mips_compute_frame_info (void)
+     frame->acc_save_offset = frame->acc_sp_offset - offset;
+   if (frame->num_cop0_regs > 0)
+     frame->cop0_save_offset = frame->cop0_sp_offset - offset;
++  if (frame->num_cop2_regs > 0)
++    frame->cop2_save_offset = frame->cop2_sp_offset - offset;
++  if (frame->num_vwr_regs > 0)
++    frame->vwr_save_offset = frame->vwr_sp_offset - offset;
+ }
+ 
+ /* Return the style of GP load sequence that is being used for the
+@@ -12411,6 +12916,36 @@ mips_for_each_saved_gpr_and_fpr (HOST_WIDE_INT sp_offset,
+       }
+ }
+ 
++/* Call FN for each VPR and VWR that is saved by the current function, which
++   must use the MXU3 extended SIMD ABI.  SP_OFFSET is the offset of the
++   current stack pointer from the start of the frame.  */
++
++static void
++mips_for_each_saved_vpr_and_vwr (HOST_WIDE_INT sp_offset,
++				 mips_save_restore_fn fn)
++{
++  const struct mips_frame_info *frame = &cfun->machine->frame;
++  HOST_WIDE_INT offset;
++
++  gcc_assert (ISA_HAS_MXU3 && TARGET_MXU3_EXT_ABI);
++
++  offset = frame->cop2_sp_offset - sp_offset;
++  for (int regno = COP2_REG_LAST; regno >= COP2_REG_FIRST; regno--)
++    if (BITSET_P (frame->cop2_mask, regno - COP2_REG_FIRST))
++      {
++	mips_save_restore_reg (V16SImode, regno, offset, fn);
++	offset -= UNITS_PER_MXU3_REG;
++      }
++
++  offset = frame->vwr_sp_offset - sp_offset;
++  for (int regno = VWR_REG_LAST; regno >= VWR_REG_FIRST; regno--)
++    if (BITSET_P (frame->vwr_mask, regno - VWR_REG_FIRST))
++      {
++	mips_save_restore_reg (V1SImode, regno, offset, fn);
++	offset -= UNITS_PER_WORD;
++      }
++}
++
+ /* Return true if a move between register REGNO and its save slot (MEM)
+    can be done in a single move.  LOAD_P is true if we are loading
+    from the slot, false if we are storing to it.  */
+@@ -12482,6 +13017,29 @@ mips_emit_save_slot_move (rtx dest, rtx src, rtx temp)
+ 	  mips_emit_move (dest, temp);
+ 	}
+     }
++  else if (ISA_HAS_MXU3
++	   && ((COP2_REG_P (regno) && MXU3_VPR_MODE_P (GET_MODE (mem)))
++	       || (VWR_REG_P (regno) && GET_MODE (mem) == V1SImode)))
++    {
++      /* LAO/SAO and LAW/SAW only reach small offsets, so go through TEMP
++	 when the slot's offset does not fit.  */
++      rtx slot = mem;
++      rtx addr = XEXP (mem, 0);
++      if (GET_CODE (addr) == PLUS
++	  && !mips_valid_offset_p (XEXP (addr, 1), GET_MODE (mem)))
++	{
++	  rtx base = gen_rtx_REG (Pmode, REGNO (temp));
++	  emit_move_insn (base, addr);
++	  slot = gen_rtx_MEM (GET_MODE (mem), base);
++	}
++      if (REG_P (src))
++	mips_emit_move (slot, src);
++      else
++	mips_emit_move (dest, slot);
++      if (MEM_P (dest))
++	mips_set_frame_expr (mips_frame_set (mem, src));
++      return;
++    }
+   else if (mips_direct_save_slot_move_p (regno, mem, mem == src))
+     mips_emit_move (dest, src);
+   else
+@@ -12894,7 +13452,8 @@ mips_expand_prologue (void)
+      bytes beforehand; this is enough to cover the register save area
+      without going out of range.  */
+   if (((frame->mask | frame->fmask | frame->acc_mask) != 0)
+-      || frame->num_cop0_regs > 0)
++      || frame->num_cop0_regs > 0
++      || (frame->cop2_mask | frame->vwr_mask) != 0)
+     {
+       HOST_WIDE_INT step1;
+ 
+@@ -13052,6 +13611,8 @@ mips_expand_prologue (void)
+ 	    }
+ 	  mips_for_each_saved_acc (size, mips_save_reg);
+ 	  mips_for_each_saved_gpr_and_fpr (size, mips_save_reg);
++	  if (ISA_HAS_MXU3 && TARGET_MXU3_EXT_ABI)
++	    mips_for_each_saved_vpr_and_vwr (size, mips_save_reg);
+ 	}
+     }
+ 
+@@ -13326,7 +13887,8 @@ mips_expand_epilogue (bool sibcall_p)
+   /* If we need to restore registers, deallocate as much stack as
+      possible in the second step without going out of range.  */
+   if ((frame->mask | frame->fmask | frame->acc_mask) != 0
+-      || frame->num_cop0_regs > 0)
++      || frame->num_cop0_regs > 0
++      || (frame->cop2_mask | frame->vwr_mask) != 0)
+     {
+       step2 = MIN (step1, MIPS_MAX_FIRST_STACK_STEP);
+       step1 -= step2;
+@@ -13378,6 +13940,9 @@ mips_expand_epilogue (bool sibcall_p)
+       mips_for_each_saved_acc (frame->total_size - step2, mips_restore_reg);
+       mips_for_each_saved_gpr_and_fpr (frame->total_size - step2,
+ 				       mips_restore_reg);
++      if (ISA_HAS_MXU3 && TARGET_MXU3_EXT_ABI)
++	mips_for_each_saved_vpr_and_vwr (frame->total_size - step2,
++					 mips_restore_reg);
+ 
+       if (cfun->machine->interrupt_handler_p)
+ 	{
+@@ -13556,11 +14121,18 @@ mips_hard_regno_mode_ok_uncached (unsigned int regno, machine_mode mode)
+   if (mode == CCmode || mode == CCEmode)
+     return ISA_HAS_8CC ? ST_REG_P (regno) : regno == FPSW_REGNUM;
+ 
++  /* OImode exists only as the 256-bit element of the MXU3 V2OI type.
++     Letting it live in registers would make it the mode of 32-byte
++     generic vectors, changing their ABI and MXU2 lowering.  */
++  if (mode == OImode)
++    return false;
++
+   size = GET_MODE_SIZE (mode);
+   mclass = GET_MODE_CLASS (mode);
+ 
+   if (GP_REG_P (regno) && mode != CCFmode && !MSA_SUPPORTED_MODE_P (mode)
+-      && !MXU2_SUPPORTED_MODE_P (mode))
++      && !MXU2_SUPPORTED_MODE_P (mode) && !MXU3_VPR_MODE_P (mode)
++      && !(ISA_HAS_MXU3 && mode == V1SImode))
+     return ((regno - GP_REG_FIRST) & 1) == 0 || size <= UNITS_PER_WORD;
+ 
+   /* For MSA, allow TImode and 128-bit vector modes in all FPR.  */
+@@ -13647,6 +14219,18 @@ mips_hard_regno_mode_ok_uncached (unsigned int regno, machine_mode mode)
+       return false;
+     }
+ 
++  /* For MXU3, each VPR holds one vector of up to 512 bits, each VSR one
++     512-bit sum vector and each VWR one V1SI word.  */
++  if (ISA_HAS_MXU3)
++    {
++      if (mode == V1SImode)
++	return VWR_REG_P (regno) || MXU3_REG_P (regno);
++      if (MXU3_REG_P (regno) || VSR_REG_P (regno))
++	return MXU3_SUPPORTED_MODE_P (mode);
++      if (VWR_REG_P (regno))
++	return false;
++    }
++
+   if (ALL_COP_REG_P (regno))
+     return mclass == MODE_INT && size <= UNITS_PER_WORD;
+ 
+@@ -13726,6 +14310,10 @@ mips_hard_regno_nregs (unsigned int regno, machine_mode mode)
+   if (MXU2_REG_P (regno) && MXU2_SUPPORTED_MODE_P (mode))
+     return 1;
+ 
++  if ((MXU3_REG_P (regno) || VSR_REG_P (regno) || VWR_REG_P (regno))
++      && MXU3_SUPPORTED_MODE_P (mode))
++    return 1;
++
+   if (FP_REG_P (regno))
+     {
+       if (MSA_SUPPORTED_MODE_P (mode))
+@@ -13765,6 +14353,25 @@ mips_class_max_nregs (enum reg_class rclass, machine_mode mode)
+ 	  size = MIN (size, GET_MODE_SIZE (mode));
+ 	  left &= ~reg_class_contents[(int) COP2_REGS];
+ 	}
++      else if (mips_hard_regno_mode_ok (COP2_REG_FIRST, mode)
++	       && MXU3_SUPPORTED_MODE_P (mode))
++	{
++	  size = MIN (size, UNITS_PER_MXU3_REG);
++	  left &= ~reg_class_contents[(int) COP2_REGS];
++	}
++    }
++  if (hard_reg_set_intersect_p (left, reg_class_contents[(int) VSR_REGS])
++      && mips_hard_regno_mode_ok (VSR_REG_FIRST, mode)
++      && MXU3_SUPPORTED_MODE_P (mode))
++    {
++      size = MIN (size, UNITS_PER_MXU3_REG);
++      left &= ~reg_class_contents[(int) VSR_REGS];
++    }
++  if (hard_reg_set_intersect_p (left, reg_class_contents[(int) VWR_REGS])
++      && mips_hard_regno_mode_ok (VWR_REG_FIRST, mode))
++    {
++      size = MIN (size, UNITS_PER_MXU3_REG);
++      left &= ~reg_class_contents[(int) VWR_REGS];
+     }
+   if (hard_reg_set_intersect_p (left, reg_class_contents[(int) FP_REGS]))
+     {
+@@ -13803,6 +14410,10 @@ mips_can_change_mode_class (machine_mode from,
+   if (MXU2_SUPPORTED_MODE_P (from) && MXU2_SUPPORTED_MODE_P (to))
+     return true;
+ 
++  /* Allow conversions between different MXU3 vector modes.  */
++  if (MXU3_SUPPORTED_MODE_P (from) && MXU3_SUPPORTED_MODE_P (to))
++    return true;
++
+   /* Otherwise, there are several problems with changing the modes of
+      values in floating-point registers:
+ 
+@@ -13867,7 +14478,8 @@ mips_mode_ok_for_mov_fmt_p (machine_mode mode)
+       return TARGET_HARD_FLOAT && TARGET_PAIRED_SINGLE_FLOAT;
+ 
+     default:
+-      return MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode);
++      return (MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode)
++	      || MXU3_VPR_MODE_P (mode));
+     }
+ }
+ 
+@@ -13908,6 +14520,23 @@ mips_preferred_reload_class (rtx x, reg_class_t rclass)
+ 	return NO_REGS;
+     }
+ 
++  /* Likewise for MXU3: 512-bit vectors live in VPRs (or VSRs for the sum
++     instructions), single words in VWRs.  */
++  if (MXU3_VPR_MODE_P (GET_MODE (x)))
++    {
++      if (reg_class_subset_p (COP2_REGS, rclass))
++	return COP2_REGS;
++      if (reg_class_subset_p (rclass, GR_REGS))
++	return NO_REGS;
++    }
++  if (ISA_HAS_MXU3 && GET_MODE (x) == V1SImode)
++    {
++      if (reg_class_subset_p (VWR_REGS, rclass))
++	return VWR_REGS;
++      if (reg_class_subset_p (rclass, GR_REGS))
++	return NO_REGS;
++    }
++
+   if (reg_class_subset_p (GR_REGS, rclass))
+     rclass = GR_REGS;
+ 
+@@ -14037,6 +14666,22 @@ mips_register_move_cost (machine_mode mode,
+ 	return 16;
+     }
+ 
++  if (ISA_HAS_MXU3)
++    {
++      if (from == COP2_REGS && to == COP2_REGS)
++	/* ORV.  */
++	return 4;
++      if ((from == COP2_REGS && to == VSR_REGS)
++	  || (from == VSR_REGS && to == COP2_REGS))
++	/* MTSUM, MFSUM.  */
++	return 8;
++      if ((from == COP2_REGS && to == VWR_REGS)
++	  || (from == VWR_REGS && to == COP2_REGS)
++	  || (from == VWR_REGS && to == VWR_REGS))
++	/* MOVW.  */
++	return 9;
++    }
++
+   /* Handle cases in which only one class deviates from the ideal.  */
+   dregs = TARGET_MIPS16 ? M16_REGS : GENERAL_REGS;
+   if (from == dregs)
+@@ -14104,6 +14749,14 @@ mips_secondary_memory_needed (machine_mode mode, reg_class_t class1,
+       && GET_MODE_SIZE (mode) >= 8)
+     return true;
+ 
++  /* The MXU3 register files have no direct path to the GPRs for whole
++     vectors or VWR words.  */
++  if (ISA_HAS_MXU3
++      && ((class1 == COP2_REGS || class1 == VSR_REGS || class1 == VWR_REGS)
++	  != (class2 == COP2_REGS || class2 == VSR_REGS
++	      || class2 == VWR_REGS)))
++    return true;
++
+   return false;
+ }
+ 
+@@ -14171,6 +14824,21 @@ mips_secondary_reload_class (enum reg_class rclass,
+       /* Otherwise, we need to reload through an integer register.  */
+       return GR_REGS;
+     }
++  if (ISA_HAS_MXU3
++      && (reg_class_subset_p (rclass, COP2_REGS)
++	  || reg_class_subset_p (rclass, VSR_REGS)
++	  || reg_class_subset_p (rclass, VWR_REGS)))
++    {
++      /* VPRs and VWRs load and store memory directly; VSRs go through
++	 a VPR for anything but a VPR.  */
++      if (regno < 0 || MEM_P (x))
++	return reg_class_subset_p (rclass, VSR_REGS) ? COP2_REGS : NO_REGS;
++      if (MXU3_REG_P (regno))
++	return NO_REGS;
++      if (VSR_REG_P (regno) || VWR_REG_P (regno))
++	return reg_class_subset_p (rclass, COP2_REGS) ? NO_REGS : COP2_REGS;
++      return NO_REGS;
++    }
+   if (reg_class_subset_p (rclass, COP2_REGS))
+     {
+       /* An unallocated pseudo ends up in memory, which lu1q/su1q reach
+@@ -14238,7 +14906,8 @@ mips_vector_mode_supported_p (machine_mode mode)
+       return TARGET_LOONGSON_MMI;
+ 
+     default:
+-      return MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode);
++      return (MSA_SUPPORTED_MODE_P (mode) || MXU2_SUPPORTED_MODE_P (mode)
++	      || MXU3_VPR_MODE_P (mode) || (ISA_HAS_MXU3 && mode == V1SImode));
+     }
+ }
+ 
+@@ -14263,9 +14932,26 @@ mips_preferred_simd_mode (scalar_mode mode)
+       && mode == SFmode)
+     return V2SFmode;
+ 
+-  if (!ISA_HAS_MSA)
+-    return word_mode;
+-
++  if (ISA_HAS_MXU3)
++    switch (mode)
++      {
++      case E_QImode:
++	return V64QImode;
++      case E_HImode:
++	return V32HImode;
++      case E_SImode:
++	return V16SImode;
++      case E_DImode:
++	return V8DImode;
++      case E_SFmode:
++	return V16SFmode;
++      default:
++	return word_mode;
++      }
++
++  if (!ISA_HAS_MSA)
++    return word_mode;
++
+   switch (mode)
+     {
+     case E_QImode:
+@@ -14296,6 +14982,8 @@ mips_autovectorize_vector_modes (vector_modes *modes, bool)
+ {
+   if (ISA_HAS_MSA)
+     modes->safe_push (V16QImode);
++  if (ISA_HAS_MXU3)
++    modes->safe_push (V64QImode);
+   return 0;
+ }
+ 
+@@ -16133,6 +16821,9 @@ AVAIL_NON_MIPS16 (loongson, TARGET_LOONGSON_MMI)
+ AVAIL_MIPS16E2_OR_NON_MIPS16 (cache, TARGET_CACHE_BUILTIN)
+ AVAIL_NON_MIPS16 (msa, TARGET_MSA)
+ AVAIL_NON_MIPS16 (mxu2, TARGET_MXU2)
++AVAIL_NON_MIPS16 (mxu3, TARGET_MXU3)
++AVAIL_NON_MIPS16 (mxu3_only, TARGET_MXU3 && !TARGET_MXU3_1)
++AVAIL_NON_MIPS16 (mxu3_1, TARGET_MXU3_1)
+ AVAIL_NON_MIPS16 (r6, mips_isa_rev >= 6)
+ 
+ /* Construct a mips_builtin_description from the given arguments.
+@@ -17374,6 +18065,8 @@ static const struct mips_builtin_description mips_builtins[] = {
+   MSA_BUILTIN_PURE (move_v, MIPS_V16QI_FTYPE_V16QI),
+ 
+ #include "ingenic-mxu2.def"
++#include "ingenic-mxu3.def"
++#include "ingenic-mxu3.1.def"
+ 
+   /* Built-in functions for MIPSr6.  */
+   MIPSR6_BUILTIN_PURE (min_a_s, MIPS_SF_FTYPE_SF_SF),
+@@ -17410,6 +18103,18 @@ mips_builtin_vector_type (tree type, machine_mode mode)
+   return types[mode_index];
+ }
+ 
++/* Return the unsigned 256-bit integer type of a v2u256 element.  */
++
++static GTY(()) tree mips_mxu3_uoi_type_node;
++
++static tree
++mips_mxu3_uoi_type (void)
++{
++  if (mips_mxu3_uoi_type_node == NULL_TREE)
++    mips_mxu3_uoi_type_node = make_unsigned_type (GET_MODE_BITSIZE (OImode));
++  return mips_mxu3_uoi_type_node;
++}
++
+ /* Return a type for 'const volatile void *'.  */
+ 
+ static tree
+@@ -17473,6 +18178,29 @@ mips_build_cvpointer_type (void)
+ #define MIPS_ATYPE_UV8QI					\
+   mips_builtin_vector_type (unsigned_intQI_type_node, V8QImode)
+ 
++/* Ingenic MXU3 512-bit vectors and the V1SI VWR word.  */
++#define MIPS_ATYPE_V64QI mips_builtin_vector_type (intQI_type_node, V64QImode)
++#define MIPS_ATYPE_V32HI mips_builtin_vector_type (intHI_type_node, V32HImode)
++#define MIPS_ATYPE_V16SI mips_builtin_vector_type (intSI_type_node, V16SImode)
++#define MIPS_ATYPE_V8DI							\
++  mips_builtin_vector_type (long_long_integer_type_node, V8DImode)
++#define MIPS_ATYPE_V4TI							\
++  mips_builtin_vector_type (intTI_type_node, V4TImode)
++#define MIPS_ATYPE_V16SF mips_builtin_vector_type (float_type_node, V16SFmode)
++#define MIPS_ATYPE_V1SI mips_builtin_vector_type (intSI_type_node, V1SImode)
++#define MIPS_ATYPE_UV64QI						\
++  mips_builtin_vector_type (unsigned_intQI_type_node, V64QImode)
++#define MIPS_ATYPE_UV32HI						\
++  mips_builtin_vector_type (unsigned_intHI_type_node, V32HImode)
++#define MIPS_ATYPE_UV16SI						\
++  mips_builtin_vector_type (unsigned_intSI_type_node, V16SImode)
++#define MIPS_ATYPE_UV8DI						\
++  mips_builtin_vector_type (long_long_unsigned_type_node, V8DImode)
++#define MIPS_ATYPE_UV4TI						\
++  mips_builtin_vector_type (unsigned_intTI_type_node, V4TImode)
++#define MIPS_ATYPE_UV2OI						\
++  mips_builtin_vector_type (mips_mxu3_uoi_type (), V2OImode)
++
+ /* MIPS_FTYPE_ATYPESN takes N MIPS_FTYPES-like type codes and lists
+    their associated MIPS_ATYPEs.  */
+ #define MIPS_FTYPE_ATYPES1(A, B) \
+@@ -17488,6 +18216,10 @@ mips_build_cvpointer_type (void)
+   MIPS_ATYPE_##A, MIPS_ATYPE_##B, MIPS_ATYPE_##C, MIPS_ATYPE_##D, \
+   MIPS_ATYPE_##E
+ 
++#define MIPS_FTYPE_ATYPES5(A, B, C, D, E, F) \
++  MIPS_ATYPE_##A, MIPS_ATYPE_##B, MIPS_ATYPE_##C, MIPS_ATYPE_##D, \
++  MIPS_ATYPE_##E, MIPS_ATYPE_##F
++
+ /* Return the function type associated with function prototype TYPE.  */
+ 
+ static tree
+@@ -17537,6 +18269,24 @@ mips_init_builtins (void)
+ 	  mips_get_builtin_decl_index[d->icode] = i;
+ 	}
+     }
++
++  /* The vector types that mxu3.h builds its typedefs on.  */
++  if (TARGET_MXU3)
++    {
++      add_builtin_type ("__builtin_mxu3_v64i8", MIPS_ATYPE_V64QI);
++      add_builtin_type ("__builtin_mxu3_v32i16", MIPS_ATYPE_V32HI);
++      add_builtin_type ("__builtin_mxu3_v16i32", MIPS_ATYPE_V16SI);
++      add_builtin_type ("__builtin_mxu3_v8i64", MIPS_ATYPE_V8DI);
++      add_builtin_type ("__builtin_mxu3_v4i128", MIPS_ATYPE_V4TI);
++      add_builtin_type ("__builtin_mxu3_v64u8", MIPS_ATYPE_UV64QI);
++      add_builtin_type ("__builtin_mxu3_v32u16", MIPS_ATYPE_UV32HI);
++      add_builtin_type ("__builtin_mxu3_v16u32", MIPS_ATYPE_UV16SI);
++      add_builtin_type ("__builtin_mxu3_v8u64", MIPS_ATYPE_UV8DI);
++      add_builtin_type ("__builtin_mxu3_v4u128", MIPS_ATYPE_UV4TI);
++      add_builtin_type ("__builtin_mxu3_v2u256", MIPS_ATYPE_UV2OI);
++      add_builtin_type ("__builtin_mxu3_v16f32", MIPS_ATYPE_V16SF);
++      add_builtin_type ("__builtin_mxu3_v1i32", MIPS_ATYPE_V1SI);
++    }
+ }
+ 
+ /* Implement TARGET_BUILTIN_DECL.  */
+@@ -17620,9 +18370,388 @@ mips_expand_builtin_insn (enum insn_code icode, unsigned int nops,
+   machine_mode imode;
+   int rangelo = 0, rangehi = 0, error_opno = 0;
+   rtx sireg;
++  /* Element counts for the MXU3 immediate range checks below.  */
++  int esize = 1, elemsize = 64;
+ 
+   switch (icode)
+     {
++    case CODE_FOR_mxu3_andib:
++    case CODE_FOR_mxu3_orib:
++    case CODE_FOR_mxu3_xorib:
++      if (CONST_INT_P (ops[2].value))
++	{
++	  rangelo = 0;
++	  rangehi = 255;
++	  if (IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++	    {
++	      ops[2].mode = ops[0].mode;
++	      ops[2].value = mips_gen_const_int_vector (ops[2].mode,
++							INTVAL (ops[2].value));
++	    }
++	  else
++	    error_opno = 2;
++	}
++      break;
++
++    case CODE_FOR_mxu3_sr1mac2bi:
++    case CODE_FOR_mxu3_sr1mac4bi:
++    case CODE_FOR_mxu3_sr1macuub:
++    case CODE_FOR_mxu3_sr1macsub:
++    case CODE_FOR_mxu3_sr1macssb:
++    case CODE_FOR_mxu3_sr1macssh:
++    case CODE_FOR_mxu3_s1macuub:
++    case CODE_FOR_mxu3_s1macsub:
++    case CODE_FOR_mxu3_s1macssb:
++    case CODE_FOR_mxu3_s1macssh:
++    case CODE_FOR_mxu3_sr1sum2bi:
++    case CODE_FOR_mxu3_sr1sum4bi:
++    case CODE_FOR_mxu3_sr1sumub:
++    case CODE_FOR_mxu3_sr1sumuh:
++    case CODE_FOR_mxu3_sr1sumsb:
++    case CODE_FOR_mxu3_sr1sumsh:
++    case CODE_FOR_mxu3_sr1sumw:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_sr2mac2bi:
++    case CODE_FOR_mxu3_sr2mac4bi:
++    case CODE_FOR_mxu3_sr2macuub:
++    case CODE_FOR_mxu3_sr2macsub:
++    case CODE_FOR_mxu3_sr2macssb:
++    case CODE_FOR_mxu3_sr2macssh:
++    case CODE_FOR_mxu3_s2macuub:
++    case CODE_FOR_mxu3_s2macsub:
++    case CODE_FOR_mxu3_s2macssb:
++    case CODE_FOR_mxu3_s2macssh:
++    case CODE_FOR_mxu3_sr2sum2bi:
++    case CODE_FOR_mxu3_sr2sum4bi:
++    case CODE_FOR_mxu3_sr2sumub:
++    case CODE_FOR_mxu3_sr2sumuh:
++    case CODE_FOR_mxu3_sr2sumsb:
++    case CODE_FOR_mxu3_sr2sumsh:
++    case CODE_FOR_mxu3_sr2sumw:
++    case CODE_FOR_mxu3_repio:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_sr4mac2bi:
++    case CODE_FOR_mxu3_sr4mac4bi:
++    case CODE_FOR_mxu3_sr4macuub:
++    case CODE_FOR_mxu3_sr4macsub:
++    case CODE_FOR_mxu3_sr4macssb:
++    case CODE_FOR_mxu3_sr4macssh:
++    case CODE_FOR_mxu3_s4macuub:
++    case CODE_FOR_mxu3_s4macsub:
++    case CODE_FOR_mxu3_s4macssb:
++    case CODE_FOR_mxu3_s4macssh:
++    case CODE_FOR_mxu3_sr4sum2bi:
++    case CODE_FOR_mxu3_sr4sum4bi:
++    case CODE_FOR_mxu3_sr4sumub:
++    case CODE_FOR_mxu3_sr4sumuh:
++    case CODE_FOR_mxu3_sr4sumsb:
++    case CODE_FOR_mxu3_sr4sumsh:
++    case CODE_FOR_mxu3_sr4sumw:
++    case CODE_FOR_mxu3_repiq:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_sr8mac2bi:
++    case CODE_FOR_mxu3_sr8mac4bi:
++    case CODE_FOR_mxu3_sr8macuub:
++    case CODE_FOR_mxu3_sr8macsub:
++    case CODE_FOR_mxu3_sr8macssb:
++    case CODE_FOR_mxu3_sr8macssh:
++    case CODE_FOR_mxu3_s8macuub:
++    case CODE_FOR_mxu3_s8macsub:
++    case CODE_FOR_mxu3_s8macssb:
++    case CODE_FOR_mxu3_s8macssh:
++    case CODE_FOR_mxu3_sr8sum2bi:
++    case CODE_FOR_mxu3_sr8sum4bi:
++    case CODE_FOR_mxu3_sr8sumub:
++    case CODE_FOR_mxu3_sr8sumuh:
++    case CODE_FOR_mxu3_sr8sumsb:
++    case CODE_FOR_mxu3_sr8sumsh:
++    case CODE_FOR_mxu3_sr8sumw:
++    case CODE_FOR_mxu3_repid:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_sr16mac2bi:
++    case CODE_FOR_mxu3_sr16mac4bi:
++    case CODE_FOR_mxu3_sr16macuub:
++    case CODE_FOR_mxu3_sr16macsub:
++    case CODE_FOR_mxu3_sr16macssb:
++    case CODE_FOR_mxu3_sr16macssh:
++    case CODE_FOR_mxu3_s16macuub:
++    case CODE_FOR_mxu3_s16macsub:
++    case CODE_FOR_mxu3_s16macssb:
++    case CODE_FOR_mxu3_s16macssh:
++    case CODE_FOR_mxu3_sr16sum2bi:
++    case CODE_FOR_mxu3_sr16sum4bi:
++    case CODE_FOR_mxu3_sr16sumub:
++    case CODE_FOR_mxu3_sr16sumuh:
++    case CODE_FOR_mxu3_sr16sumsb:
++    case CODE_FOR_mxu3_sr16sumsh:
++    case CODE_FOR_mxu3_sr16sumw:
++    case CODE_FOR_mxu3_repiw:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_repih:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_repib:
++    case CODE_FOR_mxu3_bshli:
++    case CODE_FOR_mxu3_bshri:
++
++      if (CONST_INT_P (ops[2].value))
++      {
++          rangehi = elemsize - 1;
++	  rangelo = 0;
++	  if (!IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++          {
++	    error_opno = 2;
++            break;
++          }
++      }
++      if (nops == 6) /* nargs = 5. SxMACxx */
++      {
++        rangehi = (16 / elemsize) - 1;
++	rangelo = 0;
++	if (!IN_RANGE (INTVAL (ops[5].value), rangelo, rangehi))
++        {
++	  error_opno = 5;
++          break;
++        }
++      }
++      break;
++
++    case CODE_FOR_mxu3_movo:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_movq:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_movd:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_movw:
++      elemsize = elemsize >> 2;
++
++      if (CONST_INT_P (ops[2].value) && CONST_INT_P (ops[4].value))
++      {
++	  rangelo = 0;
++	  rangehi = elemsize - 1;
++
++	  if (!IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++	    error_opno = 2;
++          else
++	    if (!IN_RANGE (INTVAL (ops[4].value), rangelo, rangehi))
++	      error_opno = 4;
++      }
++      break;
++
++    case CODE_FOR_mxu3_gt8w:
++      esize = esize << 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_gt4w:
++    case CODE_FOR_mxu3_gt4d:
++      esize = esize << 1;
++      /* Fall through.  */
++
++    case CODE_FOR_mxu3_gt2w:
++    case CODE_FOR_mxu3_gt2d:
++      esize = esize << 1;
++
++      if (CONST_INT_P (ops[2].value) && CONST_INT_P (ops[4].value))
++      {
++	  rangelo = 0;
++	  rangehi = esize - 1;
++
++	  if (!IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++	    error_opno = 2;
++          else
++	    if (!IN_RANGE (INTVAL (ops[4].value), rangelo, rangehi))
++	      error_opno = 4;
++      }
++      break;
++
++    case CODE_FOR_mxu3_srarib:
++    case CODE_FOR_mxu3_srarih:
++    case CODE_FOR_mxu3_srariw:
++    case CODE_FOR_mxu3_srlrib:
++    case CODE_FOR_mxu3_srlrih:
++    case CODE_FOR_mxu3_srlriw:
++      gcc_assert (has_target_p && nops == 3);
++      if (CONST_INT_P (ops[2].value))
++	{
++	  rangelo = 0;
++	  rangehi = GET_MODE_UNIT_BITSIZE (ops[0].mode) - 1;
++	  if (!IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++	    error_opno = 2;
++	}
++      break;
++
++    case CODE_FOR_mxu3_extuwll:
++    case CODE_FOR_mxu3_extuwlh:
++    case CODE_FOR_mxu3_extuwhl:
++    case CODE_FOR_mxu3_extuwhh:
++    case CODE_FOR_mxu3_extudll:
++    case CODE_FOR_mxu3_extudlh:
++    case CODE_FOR_mxu3_extudhl:
++    case CODE_FOR_mxu3_extudhh:
++    case CODE_FOR_mxu3_extuqll:
++    case CODE_FOR_mxu3_extuqlh:
++    case CODE_FOR_mxu3_extuqhl:
++    case CODE_FOR_mxu3_extuqhh:
++    case CODE_FOR_mxu3_extuoll:
++    case CODE_FOR_mxu3_extuolh:
++    case CODE_FOR_mxu3_extuohl:
++    case CODE_FOR_mxu3_extuohh:
++      esize = esize << 1;
++
++      if (CONST_INT_P (ops[3].value))
++      {
++	  rangelo = 0;
++	  rangehi = esize - 1;
++
++	  if (!IN_RANGE (INTVAL (ops[3].value), rangelo, rangehi))
++	    error_opno = 3;
++      }
++      break;
++
++    case CODE_FOR_mxu3_law:
++    case CODE_FOR_mxu3_lad:
++    case CODE_FOR_mxu3_laq:
++    case CODE_FOR_mxu3_lao:
++      gcc_assert (nops == 5);
++      rangelo = 0;
++      rangehi = (64 / GET_MODE_UNIT_SIZE (ops[1].mode)) - 1;
++      if (!CONST_INT_P (ops[2].value) || !IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++        {
++          error_opno = 2;
++          break;
++        }
++
++      rangelo = -16;
++      rangehi = 15;
++      if (!CONST_INT_P (ops[4].value) || !IN_RANGE (INTVAL (ops[4].value), rangelo, rangehi))
++        error_opno = 4;
++      break;
++
++    case CODE_FOR_mxu3_saw:
++    case CODE_FOR_mxu3_sad:
++    case CODE_FOR_mxu3_saq:
++    case CODE_FOR_mxu3_sao:
++      gcc_assert (nops == 4);
++      rangelo = 0;
++      rangehi = (64 / GET_MODE_UNIT_SIZE (ops[0].mode)) - 1;
++      if (!CONST_INT_P (ops[1].value) || !IN_RANGE (INTVAL (ops[1].value), rangelo, rangehi))
++        {
++          error_opno = 1;
++          break;
++        }
++
++      rangelo = -16;
++      rangehi = 15;
++      if (!CONST_INT_P (ops[3].value) || !IN_RANGE (INTVAL (ops[3].value), rangelo, rangehi))
++        error_opno = 3;
++      break;
++
++    case CODE_FOR_mxu3_law2b:
++    case CODE_FOR_mxu3_law2h:
++    case CODE_FOR_mxu3_lad2b:
++    case CODE_FOR_mxu3_lad2h:
++    case CODE_FOR_mxu3_lad2w:
++    case CODE_FOR_mxu3_laq2b:
++    case CODE_FOR_mxu3_laq2h:
++    case CODE_FOR_mxu3_laq2w:
++    case CODE_FOR_mxu3_laq2d:
++    case CODE_FOR_mxu3_lao2b:
++    case CODE_FOR_mxu3_lao2h:
++    case CODE_FOR_mxu3_lao2w:
++    case CODE_FOR_mxu3_lao2d:
++    case CODE_FOR_mxu3_lao2q:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++    case CODE_FOR_mxu3_law4b:
++    case CODE_FOR_mxu3_law4h:
++    case CODE_FOR_mxu3_lad4b:
++    case CODE_FOR_mxu3_lad4h:
++    case CODE_FOR_mxu3_lad4w:
++    case CODE_FOR_mxu3_laq4b:
++    case CODE_FOR_mxu3_laq4h:
++    case CODE_FOR_mxu3_laq4w:
++    case CODE_FOR_mxu3_laq4d:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++    case CODE_FOR_mxu3_law8b:
++    case CODE_FOR_mxu3_law8h:
++    case CODE_FOR_mxu3_lad8b:
++    case CODE_FOR_mxu3_lad8h:
++    case CODE_FOR_mxu3_lad8w:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++    case CODE_FOR_mxu3_law16b:
++    case CODE_FOR_mxu3_law16h:
++      elemsize = elemsize >> 2;
++
++      gcc_assert (nops == 5);
++      rangelo = 0;
++      rangehi = (64 / (GET_MODE_UNIT_SIZE (ops[1].mode) * elemsize)) - 1;
++      gcc_assert (rangehi >= 0);
++      if (!CONST_INT_P (ops[2].value) || !IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++        {
++          error_opno = 2;
++          break;
++        }
++
++      rangelo = 0;
++      rangehi = elemsize - 1;
++      gcc_assert (rangehi >= 0);
++      if (!CONST_INT_P (ops[3].value) || !IN_RANGE (INTVAL (ops[3].value), rangelo, rangehi))
++        error_opno = 3;
++      break;
++
++    case CODE_FOR_mxu3_sad2w:
++    case CODE_FOR_mxu3_saq2w:
++    case CODE_FOR_mxu3_saq2d:
++    case CODE_FOR_mxu3_sao2w:
++    case CODE_FOR_mxu3_sao2d:
++    case CODE_FOR_mxu3_sao2q:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++    case CODE_FOR_mxu3_sad4w:
++    case CODE_FOR_mxu3_saq4w:
++    case CODE_FOR_mxu3_saq4d:
++      elemsize = elemsize >> 1;
++      /* Fall through.  */
++    case CODE_FOR_mxu3_sad8w:
++      elemsize = elemsize >> 3;
++
++      gcc_assert (nops == 4);
++      rangelo = 0;
++      rangehi = (64 / (GET_MODE_UNIT_SIZE (ops[0].mode) * elemsize)) - 1;
++      gcc_assert (rangehi >= 0);
++      if (!CONST_INT_P (ops[1].value) || !IN_RANGE (INTVAL (ops[1].value), rangelo, rangehi))
++        {
++          error_opno = 1;
++          break;
++        }
++
++      rangelo = 0;
++      rangehi = elemsize - 1;
++      gcc_assert (rangehi >= 0);
++      if (!CONST_INT_P (ops[2].value) || !IN_RANGE (INTVAL (ops[2].value), rangelo, rangehi))
++        error_opno = 2;
++      break;
++
++
+     /* The third operand of these instructions is in SImode, so we need to
+        bring the corresponding builtin argument from QImode into SImode.  */
+     case CODE_FOR_loongson_pshufh:
+@@ -17797,6 +18926,15 @@ mips_expand_builtin_insn (enum insn_code icode, unsigned int nops,
+       std::swap (ops[1], ops[3]);
+       break;
+ 
++    case CODE_FOR_mxu3_sllib:
++    case CODE_FOR_mxu3_sllih:
++    case CODE_FOR_mxu3_slliw:
++    case CODE_FOR_mxu3_sraib:
++    case CODE_FOR_mxu3_sraih:
++    case CODE_FOR_mxu3_sraiw:
++    case CODE_FOR_mxu3_srlib:
++    case CODE_FOR_mxu3_srlih:
++    case CODE_FOR_mxu3_srliw:
+     case CODE_FOR_msa_slli_b:
+     case CODE_FOR_msa_slli_h:
+     case CODE_FOR_msa_slli_w:
+@@ -19186,6 +20324,18 @@ mips_annotate_pic_calls (void)
+ 	  mips_annotate_pic_call_expr (call, symbol);
+ 	  if (second_call)
+ 	    mips_annotate_pic_call_expr (second_call, symbol);
++
++	  /* Calls returning three or four vectors have further CALL rtx.  */
++	  rtx pat = PATTERN (insn);
++	  if (GET_CODE (pat) == PARALLEL)
++	    for (int i = 2; i < XVECLEN (pat, 0); i++)
++	      {
++		rtx more = XVECEXP (pat, 0, i);
++		if (GET_CODE (more) == SET)
++		  more = SET_SRC (more);
++		if (GET_CODE (more) == CALL)
++		  mips_annotate_pic_call_expr (more, symbol);
++	      }
+ 	}
+     }
+ }
+@@ -20002,6 +21152,8 @@ mips_reorg_process_insns (void)
+   /* Force all instructions to be split into their final form.  */
+   split_all_insns_noflow ();
+ 
++  cfun->machine->machine_reorg2_p = true;
++
+   /* Recalculate instruction lengths without taking nops into account.  */
+   cfun->machine->ignore_hazard_length_p = true;
+   shorten_branches (get_insns ());
+@@ -20721,6 +21873,9 @@ mips_set_compression_mode (unsigned int compression_mode)
+       if (TARGET_MXU2)
+ 	sorry ("MXU2 MIPS16 code");
+ 
++      if (TARGET_MXU3)
++	sorry ("MXU3 MIPS16 code");
++
+       if (!TARGET_EXPLICIT_RELOCS)
+ 	sorry ("MIPS16 requires %<-mexplicit-relocs%>");
+     }
+@@ -20920,6 +22075,23 @@ mips_option_override (void)
+   if (ISA_HAS_MSA && TARGET_PAIRED_SINGLE_FLOAT)
+     error ("unsupported combination: %s", "-mmsa -mpaired-single");
+ 
++  /* -mmxu3.1 is a superset of -mmxu3.  */
++  if (TARGET_MXU3_1)
++    TARGET_MXU3 = 1;
++
++  if (TARGET_MXU3)
++    {
++      if (TARGET_PAIRED_SINGLE_FLOAT)
++	error ("unsupported combination: %s", "-mmxu3 -mpaired-single");
++      if (TARGET_MXU2)
++	error ("unsupported combination: %s", "-mmxu3 -mmxu2");
++      if (TARGET_MSA)
++	error ("unsupported combination: %s", "-mmxu3 -mmsa");
++    }
++
++  if (TARGET_MXU3_EXT_ABI && !TARGET_MXU3)
++    error ("%<-mmxu3-ext-abi%> requires %<-mmxu3%> or %<-mmxu3.1%>");
++
+   /* Save the base compression state and process flags as though we
+      were generating uncompressed code.  */
+   mips_base_compression_flags = TARGET_COMPRESSION;
+@@ -21084,7 +22256,7 @@ mips_option_override (void)
+ 	target_flags &= ~MASK_LONG64;
+     }
+ 
+-  if (!TARGET_OLDABI)
++  if (!TARGET_OLDABI || TARGET_MXU3_EXT_ABI)
+     flag_pcc_struct_return = 0;
+ 
+   /* Decide which rtx_costs structure to use.  */
+@@ -21622,6 +22794,30 @@ mips_conditional_register_usage (void)
+ 	}
+       fixed_regs[COP2_REG_LAST] = 1;
+     }
++  if (ISA_HAS_MXU3)
++    {
++      /* VPRs, VSRs and VWRs are call-clobbered, as in the vendor ABI.
++	 $vr31 stays fixed: the VWRs are its 16 word slots.  */
++      unsigned int regno;
++      for (regno = COP2_REG_FIRST; regno < COP2_REG_LAST; regno++)
++	fixed_regs[regno] = 0, call_used_regs[regno] = 1;
++      for (regno = VSR_REG_FIRST; regno <= VSR_REG_LAST; regno++)
++	fixed_regs[regno] = 0, call_used_regs[regno] = 1;
++      for (regno = VWR_REG_FIRST; regno <= VWR_REG_LAST; regno++)
++	fixed_regs[regno] = 0, call_used_regs[regno] = 1;
++      fixed_regs[COP2_REG_LAST] = 1;
++      call_used_regs[COP2_REG_LAST] = 1;
++
++      /* The vendor's extended SIMD ABI makes $vr20-$vr30 and
++	 $vwr10-$vwr15 callee-saved.  */
++      if (TARGET_MXU3_EXT_ABI)
++	{
++	  for (regno = COP2_REG_FIRST + 20; regno < COP2_REG_LAST; regno++)
++	    call_used_regs[regno] = 0;
++	  for (regno = VWR_REG_FIRST + 10; regno <= VWR_REG_LAST; regno++)
++	    call_used_regs[regno] = 0;
++	}
++    }
+ }
+ 
+ /* Implement EH_USES.  */
+@@ -22390,7 +23586,8 @@ mips_prepare_pch_save (void)
+ 
+ /* Generate or test for an insn that supports a constant permutation.  */
+ 
+-#define MAX_VECT_LEN 16
++/* Large enough for the 64 lanes of an MXU3 V64QI.  */
++#define MAX_VECT_LEN 64
+ 
+ struct expand_vec_perm_d
+ {
+@@ -22676,12 +23873,555 @@ mips_expand_mxu2_shuffle (struct expand_vec_perm_d *d)
+   return true;
+ }
+ 
++/* MXU3 constant permutations.
++
++   The permutation is first coarsened: when every aligned pair of lanes
++   moves together the lane size doubles (down to two 256-bit lanes), so
++   that a halfword permutation made of word pairs is handled as a word
++   permutation.  Cheap shapes are tried first (copy, splat, the ILV and
++   SHUF immediates, byte shifts), then the gathers: GSHUFW for lanes of
++   a word or wider, GSHUFVB (MXU3.1) or GSHUFW plus shifts and masks
++   (plain MXU3, which must run on MXU3.0 and MXU3.1) for bytes and
++   halfwords.  Two-operand permutations gather from each
++   operand and merge.  */
++
++static machine_mode
++mips_mxu3_perm_mode (unsigned int lane_size)
++{
++  switch (lane_size)
++    {
++    case 1: return V64QImode;
++    case 2: return V32HImode;
++    case 4: return V16SImode;
++    case 8: return V8DImode;
++    case 16: return V4TImode;
++    default: return V2OImode;
++    }
++}
++
++/* Load the constant vector of MODE whose lanes of LANE_SIZE bytes (1, 2
++   or 4) hold VALS, into a register.  */
++
++static rtx
++mips_mxu3_perm_const (machine_mode mode, const unsigned int *vals)
++{
++  unsigned int n = GET_MODE_NUNITS (mode);
++  rtx *elts = XALLOCAVEC (rtx, n);
++
++  for (unsigned int i = 0; i < n; i++)
++    elts[i] = gen_int_mode (vals[i], GET_MODE_INNER (mode));
++  return force_reg (mode, gen_rtx_CONST_VECTOR (mode, gen_rtvec_v (n, elts)));
++}
++
++/* Emit PAT if it is a valid insn in the active ISA.  */
++
++static bool
++mips_mxu3_try_insn (rtx pat)
++{
++  rtx_insn *insn = emit_insn (pat);
++
++  if (recog_memoized (insn) < 0)
++    {
++      remove_insn (insn);
++      return false;
++    }
++  return true;
++}
++
++/* A group of destination bytes taken from one source word per
++   destination word and moved by the same bit shift.  */
++
++struct mxu3_byte_group
++{
++  int shift;			/* Left shift in bits, negative for right.  */
++  unsigned int idx[16];		/* Source word per destination word.  */
++  unsigned int mask[64];
++};
++
++#define MXU3_MAX_BYTE_GROUPS 4
++
++/* Split the byte gather G (byte J of the result is byte G[J] of the
++   source, or zero when negative) into groups.  Return their number, or
++   more than MXU3_MAX_BYTE_GROUPS when it is not worth doing.  */
++
++static unsigned int
++mips_mxu3_byte_groups (const int *g, struct mxu3_byte_group *grp)
++{
++  unsigned int n = 0;
++
++  for (int sh = -24; sh <= 24; sh += 8)
++    {
++      /* K-th distinct source word of each destination word for SH.  */
++      for (int k = 0; k < 4; k++)
++	{
++	  struct mxu3_byte_group t;
++	  bool any = false;
++
++	  memset (&t, 0, sizeof t);
++	  t.shift = sh;
++	  for (int w = 0; w < 16; w++)
++	    {
++	      int seen[4], ns = 0;
++
++	      for (int b = 0; b < 4; b++)
++		{
++		  int s = g[4 * w + b];
++		  if (s < 0 || 8 * (b - s % 4) != sh)
++		    continue;
++		  int m = 0;
++		  while (m < ns && seen[m] != s / 4)
++		    m++;
++		  if (m == ns)
++		    seen[ns++] = s / 4;
++		  if (m == k)
++		    {
++		      t.idx[w] = s / 4;
++		      t.mask[4 * w + b] = 0xff;
++		      any = true;
++		    }
++		}
++	    }
++	  if (!any)
++	    break;
++	  if (n < MXU3_MAX_BYTE_GROUPS)
++	    grp[n] = t;
++	  n++;
++	}
++    }
++  return n;
++}
++
++/* Gather the bytes of SRC (V64QI) as described by G, giving V64QI.  */
++
++static rtx
++mips_mxu3_gather_bytes (rtx src, const int *g)
++{
++  if (ISA_HAS_MXU3_1)
++    {
++      unsigned int vals[64];
++      rtx res = gen_reg_rtx (V64QImode);
++
++      for (int j = 0; j < 64; j++)
++	vals[j] = g[j] < 0 ? 0x80 : g[j];
++      emit_insn (gen_mxu3_gshufvb_nk (res, mips_mxu3_perm_const (V64QImode,
++								  vals),
++				      src));
++      return res;
++    }
++
++  /* Plain MXU3 runs on MXU3.0 and MXU3.1 and only shares GSHUFW, so
++     move words, then bytes within them with word shifts.  */
++  struct mxu3_byte_group grp[MXU3_MAX_BYTE_GROUPS];
++  unsigned int n = mips_mxu3_byte_groups (g, grp);
++  rtx res = NULL_RTX, wsrc = gen_lowpart (V16SImode, src);
++
++  for (unsigned int i = 0; i < n; i++)
++    {
++      rtx t = gen_reg_rtx (V16SImode);
++      emit_insn (gen_mxu3_gshufw_nk (t, mips_mxu3_perm_const (V16SImode,
++							       grp[i].idx),
++				     wsrc, const0_rtx));
++      if (grp[i].shift)
++	{
++	  rtx amt = gen_const_vec_duplicate (V16SImode,
++					     GEN_INT (abs (grp[i].shift)));
++	  rtx u = gen_reg_rtx (V16SImode);
++	  emit_insn (grp[i].shift > 0 ? gen_vashlv16si3 (u, t, amt)
++		     : gen_vlshrv16si3 (u, t, amt));
++	  t = u;
++	}
++      rtx bt = expand_simple_binop (V64QImode, AND, gen_lowpart (V64QImode, t),
++				    mips_mxu3_perm_const (V64QImode,
++							  grp[i].mask),
++				    NULL_RTX, true, OPTAB_DIRECT);
++      res = res ? expand_simple_binop (V64QImode, IOR, res, bt, NULL_RTX, true,
++				       OPTAB_DIRECT) : bt;
++    }
++  if (!res)
++    res = force_reg (V64QImode, CONST0_RTX (V64QImode));
++  return res;
++}
++
++/* Byte gathers G[2] of a two or one operand permutation of NELT lanes
++   of LANE_SIZE bytes; USED says which operands they read.  */
++
++static void
++mips_mxu3_perm_byte_gathers (int g[2][64], bool used[2],
++			     const unsigned char *p, unsigned int nelt,
++			     unsigned int lane_size, bool one_vector_p)
++{
++  for (int j = 0; j < 64; j++)
++    g[0][j] = g[1][j] = -1;
++  used[0] = used[1] = false;
++  for (unsigned int i = 0; i < nelt; i++)
++    {
++      unsigned int q = p[i];
++      int which = one_vector_p ? 0 : q >= nelt;
++      unsigned int lane = q % nelt;
++
++      used[which] = true;
++      for (unsigned int j = 0; j < lane_size; j++)
++	g[which][i * lane_size + j] = lane * lane_size + j;
++    }
++}
++
++/* True if the byte gathers of the permutation are cheap enough.  */
++
++static bool
++mips_mxu3_byte_gather_ok_p (const unsigned char *p, unsigned int nelt,
++			    unsigned int lane_size, bool one_vector_p)
++{
++  int g[2][64];
++  bool used[2];
++  unsigned int total = 0;
++  struct mxu3_byte_group grp[MXU3_MAX_BYTE_GROUPS];
++
++  if (ISA_HAS_MXU3_1)
++    return true;
++  mips_mxu3_perm_byte_gathers (g, used, p, nelt, lane_size, one_vector_p);
++  for (int i = 0; i < 2; i++)
++    if (used[i])
++      total += mips_mxu3_byte_groups (g[i], grp);
++  return total <= MXU3_MAX_BYTE_GROUPS;
++}
++
++/* Expand the permutation P of NELT lanes of LANE_SIZE bytes of the
++   one-or-two operand OP0, OP1 into TARGET as a byte gather.  */
++
++static void
++mips_mxu3_expand_byte_gather (rtx target, rtx op0, rtx op1,
++			      const unsigned char *p, unsigned int nelt,
++			      unsigned int lane_size, bool one_vector_p)
++{
++  int g[2][64];
++  bool used[2];
++  rtx res = NULL_RTX;
++
++  mips_mxu3_perm_byte_gathers (g, used, p, nelt, lane_size, one_vector_p);
++  for (int which = 0; which < 2; which++)
++    {
++      if (!used[which])
++	continue;
++      rtx src = gen_lowpart (V64QImode, which ? op1 : op0);
++      rtx t = mips_mxu3_gather_bytes (src, g[which]);
++      res = res ? expand_simple_binop (V64QImode, IOR, res, t, NULL_RTX, true,
++				       OPTAB_DIRECT) : t;
++    }
++  emit_move_insn (gen_lowpart (V64QImode, target), res);
++}
++
++/* As above, but a word gather for lanes of at least a word.  The index
++   vector keeps bits 7:6 clear, as MXU3.0 and MXU3.1 decode them
++   differently; a two operand permutation gathers from both operands with
++   the same indices and selects with a mask.  */
++
++static void
++mips_mxu3_expand_word_gather (rtx target, rtx op0, rtx op1,
++			      const unsigned char *p, unsigned int nelt,
++			      unsigned int lane_size, bool one_vector_p)
++{
++  unsigned int f = lane_size / 4;
++  unsigned int idx[16], mask[64];
++  bool two = false;
++
++  for (unsigned int i = 0; i < nelt; i++)
++    for (unsigned int j = 0; j < f; j++)
++      {
++	unsigned int q = p[i] * f + j;
++	bool from1 = !one_vector_p && q >= 16;
++
++	two |= from1;
++	idx[i * f + j] = q & 15;
++	for (unsigned int b = 0; b < 4; b++)
++	  mask[(i * f + j) * 4 + b] = from1 ? 0xff : 0;
++      }
++
++  rtx ireg = mips_mxu3_perm_const (V16SImode, idx);
++  rtx t0 = gen_reg_rtx (V16SImode);
++  emit_insn (gen_mxu3_gshufw_nk (t0, ireg, gen_lowpart (V16SImode, op0),
++				 const0_rtx));
++  if (two)
++    {
++      rtx t1 = gen_reg_rtx (V16SImode);
++      emit_insn (gen_mxu3_gshufw_nk (t1, ireg, gen_lowpart (V16SImode, op1),
++				     const0_rtx));
++      rtx t2 = gen_reg_rtx (V16SImode);
++      emit_insn (gen_mxu3_bselvv64qi (gen_lowpart (V64QImode, t2),
++				      mips_mxu3_perm_const (V64QImode, mask),
++				      gen_lowpart (V64QImode, t0),
++				      gen_lowpart (V64QImode, t1)));
++      t0 = t2;
++    }
++  emit_move_insn (gen_lowpart (V16SImode, target), t0);
++}
++
++static bool
++mips_expand_mxu3_perm (struct expand_vec_perm_d *d)
++{
++  unsigned char p[MAX_VECT_LEN];
++  unsigned int n = d->nelt, size = GET_MODE_UNIT_SIZE (d->vmode);
++  bool one = d->one_vector_p;
++  unsigned int i;
++
++  memcpy (p, d->perm, sizeof (p));
++
++  while (size < 32 && n > 2)
++    {
++      bool pairs = true;
++
++      for (i = 0; i < n; i += 2)
++	if ((p[i] & 1) || p[i + 1] != p[i] + 1)
++	  {
++	    pairs = false;
++	    break;
++	  }
++      if (!pairs)
++	break;
++      for (i = 0; i < n / 2; i++)
++	p[i] = p[2 * i] / 2;
++      n /= 2;
++      size *= 2;
++    }
++
++  /* A float vector permutes as the integer vector of the same size.  */
++  machine_mode cm = mips_mxu3_perm_mode (size);
++  rtx dst = gen_lowpart (cm, d->target);
++  rtx s0 = gen_lowpart (cm, d->op0);
++  rtx s1 = gen_lowpart (cm, d->op1);
++
++  /* Copy.  */
++  for (i = 0; i < n && p[i] == i; i++)
++    ;
++  if (i == n)
++    {
++      if (!d->testing_p)
++	emit_move_insn (dst, s0);
++      return true;
++    }
++  if (!one)
++    {
++      for (i = 0; i < n && p[i] == n + i; i++)
++	;
++      if (i == n)
++	{
++	  if (!d->testing_p)
++	    emit_move_insn (dst, s1);
++	  return true;
++	}
++    }
++
++  /* Splat of one lane.  */
++  for (i = 1; i < n && p[i] == p[0]; i++)
++    ;
++  if (i == n)
++    {
++      rtx src = p[0] < n ? s0 : s1;
++      unsigned int lane = p[0] % n;
++
++      if (size == 32)
++	{
++	  if (d->testing_p)
++	    return true;
++	  emit_insn (gen_mxu3_repio (gen_lowpart (V4TImode, dst),
++				     gen_lowpart (V4TImode, src),
++				     GEN_INT (lane)));
++	  return true;
++	}
++      rtx sel = gen_rtx_PARALLEL (VOIDmode, gen_rtvec (1, GEN_INT (lane)));
++      rtx x = gen_rtx_VEC_DUPLICATE (cm,
++				     gen_rtx_VEC_SELECT (GET_MODE_INNER (cm),
++							 src, sel));
++      if (mips_mxu3_try_insn (gen_rtx_SET (dst, x)))
++	return true;
++    }
++
++  /* The ILV and SHUF instructions, written as vec_selects.  */
++  unsigned char p2[MAX_VECT_LEN];
++
++  if (one)
++    {
++      if (mips_expand_vselect (dst, s0, p, n))
++	return true;
++      memcpy (p2, p, sizeof (p2));
++      for (i = 1; i < n; i += 2)
++	p2[i] += n;
++      if (mips_expand_vselect_vconcat (dst, s0, s0, p2, n))
++	return true;
++    }
++  else
++    {
++      if (mips_expand_vselect_vconcat (dst, s0, s1, p, n))
++	return true;
++      for (i = 0; i < n; i++)
++	p2[i] = (p[i] + n) & (2 * n - 1);
++      if (mips_expand_vselect_vconcat (dst, s1, s0, p2, n))
++	return true;
++    }
++
++  /* A lane by lane choice between the two operands.  */
++  if (!one)
++    {
++      for (i = 0; i < n && (p[i] == i || p[i] == n + i); i++)
++	;
++      if (i == n)
++	{
++	  if (d->testing_p)
++	    return true;
++	  unsigned int mask[64];
++	  for (i = 0; i < n; i++)
++	    for (unsigned int j = 0; j < size; j++)
++	      mask[i * size + j] = p[i] == i ? 0 : 0xff;
++	  emit_insn (gen_mxu3_bselvv64qi (gen_lowpart (V64QImode, dst),
++					  mips_mxu3_perm_const (V64QImode,
++								mask),
++					  gen_lowpart (V64QImode, s0),
++					  gen_lowpart (V64QImode, s1)));
++	  return true;
++	}
++    }
++
++  /* One gather does a single-operand permutation.  */
++  if (one && (size >= 4 || ISA_HAS_MXU3_1))
++    {
++      if (d->testing_p)
++	return true;
++      if (size >= 4)
++	mips_mxu3_expand_word_gather (dst, s0, s1, p, n, size, true);
++      else
++	mips_mxu3_expand_byte_gather (dst, s0, s1, p, n, size, true);
++      return true;
++    }
++
++  /* A window of the concatenated operands (a rotation if there is one
++     operand) is two byte shifts and an OR.  */
++  unsigned int k = p[0];
++  for (i = 0; i < n; i++)
++    if (one ? p[i] != (k + i) % n : p[i] != k + i)
++      break;
++  if (i == n && k > 0 && k < n)
++    {
++      if (d->testing_p)
++	return true;
++      unsigned int bytes = k * size;
++      rtx lo = gen_reg_rtx (V64QImode), hi = gen_reg_rtx (V64QImode);
++      emit_insn (gen_mxu3_bshri (lo, gen_lowpart (V64QImode, s0),
++				 GEN_INT (bytes)));
++      emit_insn (gen_mxu3_bshli (hi, gen_lowpart (V64QImode, one ? s0 : s1),
++				 GEN_INT (64 - bytes)));
++      emit_insn (gen_iorv64qi3 (gen_lowpart (V64QImode, dst), lo, hi));
++      return true;
++    }
++
++  if (size < 4 && !mips_mxu3_byte_gather_ok_p (p, n, size, one))
++    return false;
++  if (d->testing_p)
++    return true;
++  if (size >= 4)
++    mips_mxu3_expand_word_gather (dst, s0, s1, p, n, size, one);
++  else
++    mips_mxu3_expand_byte_gather (dst, s0, s1, p, n, size, one);
++  return true;
++}
++
++/* Expand the variable permutation of OPERANDS[1], OPERANDS[2] picked by
++   the selector OPERANDS[3] (taken modulo twice the lane count) into
++   OPERANDS[0]: a word gather for words, GSHUFVB for bytes and halfwords
++   on MXU3.1.  */
++
++void
++mips_expand_mxu3_vec_perm (rtx *operands)
++{
++  machine_mode mode = GET_MODE (operands[0]);
++  unsigned int n = GET_MODE_NUNITS (mode);
++  bool one = rtx_equal_p (operands[1], operands[2]);
++  rtx sel = operands[3];
++  bool words = GET_MODE_UNIT_SIZE (mode) == 4;
++  machine_mode imode = words ? V16SImode : V64QImode;
++  rtx op0 = gen_lowpart (imode, operands[1]);
++  rtx op1 = gen_lowpart (imode, operands[2]);
++  rtx dst = gen_lowpart (imode, operands[0]);
++  unsigned int mask = one ? n - 1 : 2 * n - 1;
++
++  gcc_assert (words || ISA_HAS_MXU3_1);
++  sel = gen_lowpart (mode == V16SFmode ? V16SImode : GET_MODE (sel), sel);
++
++  if (mode == V32HImode)
++    {
++      /* Bytes 2i and 2i + 1 of the picked halfword.  */
++      rtx y = gen_reg_rtx (V32HImode), z = gen_reg_rtx (V32HImode);
++      rtx t = gen_reg_rtx (V32HImode);
++      emit_insn (gen_andv32hi3 (t, sel,
++				gen_const_vec_duplicate (V32HImode,
++							 GEN_INT (mask))));
++      emit_insn (gen_vashlv32hi3 (y, t, gen_const_vec_duplicate (V32HImode,
++								  const1_rtx)));
++      emit_insn (gen_vashlv32hi3 (z, y, gen_const_vec_duplicate (V32HImode,
++								  GEN_INT (8))));
++      emit_insn (gen_addv32hi3 (z, z, y));
++      emit_insn (gen_addv32hi3 (z, z,
++				force_reg (V32HImode,
++					   gen_const_vec_duplicate
++					   (V32HImode, GEN_INT (256)))));
++      sel = z;
++      mask = one ? 63 : 127;
++    }
++  sel = gen_lowpart (imode, sel);
++
++  rtx idx = gen_reg_rtx (imode);
++  if (words)
++    emit_insn (gen_andv16si3 (idx, sel,
++			      gen_const_vec_duplicate (V16SImode,
++						       GEN_INT (mask))));
++  else if (mode == V32HImode)
++    emit_move_insn (idx, sel);
++  else
++    emit_insn (gen_andv64qi3 (idx, sel,
++			      gen_const_vec_duplicate (V64QImode,
++						       GEN_INT (mask))));
++
++  rtx t0 = gen_reg_rtx (imode);
++  if (words)
++    emit_insn (gen_mxu3_gshufw_nk (t0, idx, op0, const0_rtx));
++  else
++    emit_insn (gen_mxu3_gshufvb_nk (t0, idx, op0));
++  if (one)
++    {
++      emit_move_insn (dst, t0);
++      return;
++    }
++
++  rtx t1 = gen_reg_rtx (imode), m = gen_reg_rtx (imode);
++  if (words)
++    {
++      emit_insn (gen_mxu3_gshufw_nk (t1, idx, op1, const0_rtx));
++      emit_insn (gen_vashlv16si3 (m, idx, gen_const_vec_duplicate (V16SImode,
++								  GEN_INT (27))));
++      emit_insn (gen_vashrv16si3 (m, m, gen_const_vec_duplicate (V16SImode,
++								GEN_INT (31))));
++    }
++  else
++    {
++      emit_insn (gen_mxu3_gshufvb_nk (t1, idx, op1));
++      emit_insn (gen_vashlv64qi3 (m, idx, gen_const_vec_duplicate (V64QImode,
++								  const1_rtx)));
++      emit_insn (gen_vashrv64qi3 (m, m, gen_const_vec_duplicate (V64QImode,
++								GEN_INT (7))));
++    }
++  emit_insn (gen_mxu3_bselvv64qi (gen_lowpart (V64QImode, dst),
++				  gen_lowpart (V64QImode, m),
++				  gen_lowpart (V64QImode, t0),
++				  gen_lowpart (V64QImode, t1)));
++}
++
+ static bool
+ mips_expand_vec_perm_const_1 (struct expand_vec_perm_d *d)
+ {
+   unsigned int i, nelt = d->nelt;
+   unsigned char perm2[MAX_VECT_LEN];
+ 
++  if (MXU3_VPR_MODE_P (d->vmode))
++    return mips_expand_mxu3_perm (d);
++
+   if (d->one_vector_p)
+     {
+       /* Try interleave with alternating operands.  */
+@@ -23079,7 +24819,7 @@ mips_msa_shf_i8 (rtx *operands)
+ static inline bool
+ mips_constant_elt_p (rtx x)
+ {
+-  return CONST_INT_P (x) || GET_CODE (x) == CONST_DOUBLE;
++  return CONST_SCALAR_INT_P (x) || GET_CODE (x) == CONST_DOUBLE;
+ }
+ 
+ /* A subroutine of mips_expand_vec_init, expand via broadcast.  */
+@@ -23226,6 +24966,49 @@ mips_expand_vector_init (rtx target, rtx vals)
+ 	all_same = false;
+     }
+ 
++  if (MXU3_VPR_MODE_P (vmode))
++    {
++      /* All constant: load it whole (LIW/LIH or the constant pool).  */
++      if (nvar == 0)
++	{
++	  emit_move_insn (target, gen_rtx_CONST_VECTOR (vmode, XVEC (vals, 0)));
++	  return;
++	}
++      /* Splat of one value.  */
++      if (all_same && imode != TImode)
++	{
++	  rtx temp = force_reg (imode, XVECEXP (vals, 0, 0));
++	  switch (vmode)
++	    {
++	    case E_V64QImode:
++	      emit_insn (gen_mxu3_vec_duplicatev64qi (target, temp));
++	      return;
++	    case E_V32HImode:
++	      emit_insn (gen_mxu3_vec_duplicatev32hi (target, temp));
++	      return;
++	    case E_V16SImode:
++	      emit_insn (gen_mxu3_vec_duplicatev16si (target, temp));
++	      return;
++	    case E_V16SFmode:
++	      emit_insn (gen_mxu3_vec_duplicatev16sf (target, temp));
++	      return;
++	    case E_V8DImode:
++	      emit_insn (gen_mxu3_vec_duplicatev8di (target, temp));
++	      return;
++	    default:
++	      break;
++	    }
++	}
++      /* Otherwise build the vector in a stack slot and load it.  */
++      rtx mem = assign_stack_temp (vmode, GET_MODE_SIZE (vmode));
++      unsigned int esize = GET_MODE_SIZE (imode);
++      for (i = 0; i < nelt; ++i)
++	emit_move_insn (adjust_address_nv (mem, imode, i * esize),
++			XVECEXP (vals, 0, i));
++      emit_move_insn (target, mem);
++      return;
++    }
++
+   if (MXU2_SUPPORTED_MODE_P (vmode) && ISA_HAS_MXU2)
+     {
+       if (all_same)
+@@ -23761,7 +25544,7 @@ mips_spill_class (reg_class_t rclass ATTRIBUTE_UNUSED,
+ 
+ static reg_class_t
+ mips_ira_change_pseudo_allocno_class (int regno, reg_class_t allocno_class,
+-				      reg_class_t best_class ATTRIBUTE_UNUSED)
++				      reg_class_t best_class)
+ {
+   /* MXU2 128-bit vector pseudos live in COP2 registers (or memory).
+      Checked before the integer rule below, which also matches integer
+@@ -23774,6 +25557,18 @@ mips_ira_change_pseudo_allocno_class (int regno, reg_class_t allocno_class,
+   if (ISA_HAS_MXU2 && MXU2_SUPPORTED_MODE_P (PSEUDO_REGNO_MODE (regno)))
+     return COP2_REGS;
+ 
++  /* MXU3: keep 512-bit vectors out of GPRs (checked before the integer
++     rule below, which would also catch integer vector modes).  A value whose
++     cheapest home is a VSR (an SR*MAC accumulator) is allocated there;
++     the union of VSRs and VPRs is not an allocno class, so IRA would
++     otherwise fall back to GR_REGS and spill it.  V1SI values belong in
++     VWRs.  */
++  if (ISA_HAS_MXU3 && MXU3_VPR_MODE_P (PSEUDO_REGNO_MODE (regno)))
++    return (reg_class_subset_p (best_class, VSR_REGS)
++	    ? VSR_REGS : COP2_REGS);
++  if (ISA_HAS_MXU3 && PSEUDO_REGNO_MODE (regno) == V1SImode)
++    return VWR_REGS;
++
+   /* LRA will allocate an FPR for an integer mode pseudo instead of spilling
+      to memory if an FPR is present in the allocno class.  It is rare that
+      we actually need to place an integer mode value in an FPR so where
+@@ -23794,7 +25589,6 @@ mips_ira_change_pseudo_allocno_class (int regno, reg_class_t allocno_class,
+   if (INTEGRAL_MODE_P (PSEUDO_REGNO_MODE (regno)) && allocno_class == ALL_REGS)
+     return GR_REGS;
+ 
+-
+   return allocno_class;
+ }
+ 
+diff --git a/gcc/config/mips/predicates.md b/gcc/config/mips/predicates.md
+index d5e8bde09..54cd6b88f 100644
+--- a/gcc/config/mips/predicates.md
++++ b/gcc/config/mips/predicates.md
+@@ -665,3 +665,61 @@
+ (define_predicate "reg_or_vector_same_uimm6_operand"
+   (ior (match_operand 0 "register_operand")
+        (match_operand 0 "const_vector_same_uimm6_operand")))
++
++;; Ingenic MXU3 immediates.
++
++(define_predicate "const_imm6_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), -32, 31)")))
++
++(define_predicate "const_imm7_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), -64, 63)")))
++
++(define_predicate "const_imm8_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), -128, 127)")))
++
++(define_predicate "const_imm9_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), -256, 255)")))
++
++(define_predicate "const_0_to_7_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), 0, 7)")))
++
++(define_predicate "const_uimm0_operand"
++  (and (match_code "const_int")
++       (match_test "INTVAL (op) == 0")))
++
++(define_predicate "const_uimm2_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), 0, 3)")))
++
++(define_predicate "const_uimm10_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), 0, 1023)")))
++
++(define_predicate "const_uimm15_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), 0, 32767)")))
++
++(define_predicate "const_uimm16_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), 0, 65535)")))
++
++(define_predicate "const_vector_same_simm16_operand"
++  (match_code "const_vector")
++{
++  return mips_const_vector_same_int_p (op, mode, -32768, 32767);
++})
++
++(define_predicate "const_vector_same_uimm0_operand"
++  (match_code "const_vector")
++{
++  return mips_const_vector_same_int_p (op, mode, 0, 0);
++})
++
++(define_predicate "const_uimm1_operand"
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (INTVAL (op), 0, 1)")))

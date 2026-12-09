@@ -1,0 +1,51 @@
+From 1ba481c7fa7af0405b8912d85c22ce684d78af1c Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 11:15:57 -0800
+Subject: [PATCH 9/11] mips: contract MXU2 mul+add only under
+ -ffp-contract=fast
+
+fmaddw/fmsubw are fused on silicon whatever FCSR.MAC2008 says, but the
+anonymous plus/mult patterns let combine merge even explicit fmul_w and
+fadd_w builtins with -ffp-contract=off.  Require fast contraction.
+---
+ gcc/config/mips/mips-mxu2.md | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index cd14cb50b..49f070294 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -195,9 +195,9 @@
+ (define_mode_attr mxu2fmt_ivconv [(V2DF "l") (V4SF "w")])
+ 
+ 
+-;; Standard vector operation patterns for MXU2.
+-;; These enable C vector operations (a+b, a-b, etc.) and builtins
+-;; that map through CODE_FOR_addv4si3, etc.
++;; Builtin-only vector operation patterns for MXU2.  The standard-name
++;; optabs (add<mode>3, mul<mode>3, ...) are the MSA patterns in mips-msa.md,
++;; which carry an MXU2 alternative; these keep the builtins independent.
+ 
+ (define_insn "mxu2_add<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -1292,7 +1292,7 @@
+ 	(plus:FMXU2 (mult:FMXU2 (match_operand:FMXU2 2 "register_operand" "q")
+ 			      (match_operand:FMXU2 3 "register_operand" "q"))
+ 		   (match_operand:FMXU2 1 "register_operand" "0")))]
+-  "ISA_HAS_MXU2"
++  "ISA_HAS_MXU2 && flag_fp_contract_mode == FP_CONTRACT_FAST"
+   "fmadd<mxu2fmt2>\t%w0,%w2,%w3"
+   [(set_attr "mode"     "TI")
+    (set_attr "lat_type"	"lat_mult5")])
+@@ -1313,7 +1313,7 @@
+ 	(minus:FMXU2 (match_operand:FMXU2 1 "register_operand" "0")
+ 		     (mult:FMXU2 (match_operand:FMXU2 2 "register_operand" "q")
+ 			 (match_operand:FMXU2 3 "register_operand" "q"))))]
+-  "ISA_HAS_MXU2"
++  "ISA_HAS_MXU2 && flag_fp_contract_mode == FP_CONTRACT_FAST"
+   "fmsub<mxu2fmt2>\t%w0,%w2,%w3"
+   [(set_attr "mode"     "TI")
+    (set_attr "lat_type"	"lat_mult5")])
+-- 
+2.47.3
+

@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alfonso Gamboa <gtxent@gmail.com>
+Subject: [PATCH 4/4] mips: merge and print the MXU3 ELF flags
+
+ld refuses to link extended-ABI with default-ABI MXU3 objects, as the
+vendor linker does; readelf prints the flags.
+---
+diff --git a/bfd/elfxx-mips.c b/bfd/elfxx-mips.c
+index 3c38f51a..ba040bc9 100644
+--- a/bfd/elfxx-mips.c
++++ b/bfd/elfxx-mips.c
+@@ -15722,12 +15722,34 @@ mips_elf_merge_obj_e_flags (bfd *ibfd, struct bfd_link_info *info)
+ 	  ok = false;
+ 	}
+ 
++      /* Linking MXU3 modules with and without the extended SIMD ABI is
++	 an error.  */
++      if ((old_flags & EF_MIPS_ARCH_MXU3) == (new_flags & EF_MIPS_ARCH_MXU3)
++	  && (old_flags & EF_MIPS_ARCH_ASE_MXU3_EXT_ABI)
++	     != (new_flags & EF_MIPS_ARCH_ASE_MXU3_EXT_ABI))
++	{
++	  _bfd_error_handler
++	    /* xgettext:c-format */
++	    (_("%pB: linking %s module with previous %s modules"),
++	     ibfd,
++	     (new_flags & EF_MIPS_ARCH_ASE_MXU3_EXT_ABI
++	      ? "-mmxu3-ext-abi" : "-mno-mxu3-ext-abi"),
++	     (old_flags & EF_MIPS_ARCH_ASE_MXU3_EXT_ABI
++	      ? "-mmxu3-ext-abi" : "-mno-mxu3-ext-abi"));
++	  ok = false;
++	}
++
+       elf_elfheader (obfd)->e_flags |= new_flags & EF_MIPS_ARCH_ASE;
+ 
+       new_flags &= ~ EF_MIPS_ARCH_ASE;
+       old_flags &= ~ EF_MIPS_ARCH_ASE;
+     }
+ 
++  if ((old_flags | new_flags) & EF_MIPS_ARCH_MXU3)
++    elf_elfheader (obfd)->e_flags |= EF_MIPS_ARCH_MXU3;
++  new_flags &= ~EF_MIPS_ARCH_MXU3;
++  old_flags &= ~EF_MIPS_ARCH_MXU3;
++
+   /* Compare NaN encodings.  */
+   if ((new_flags & EF_MIPS_NAN2008) != (old_flags & EF_MIPS_NAN2008))
+     {
+@@ -16502,6 +16524,13 @@ _bfd_mips_elf_print_private_bfd_data (bfd *abfd, void *ptr)
+   if (elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH_ASE_MICROMIPS)
+     fprintf (file, " [micromips]");
+ 
++  if (elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH_MXU3)
++    {
++      fprintf (file, " [mxu3]");
++      if (elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH_ASE_MXU3_EXT_ABI)
++	fprintf (file, " [mxu3-ext-abi]");
++    }
++
+   if (elf_elfheader (abfd)->e_flags & EF_MIPS_NAN2008)
+     fprintf (file, " [nan2008]");
+ 
+diff --git a/binutils/readelf.c b/binutils/readelf.c
+index 8f188e8c..39d3fd43 100644
+--- a/binutils/readelf.c
++++ b/binutils/readelf.c
+@@ -4096,6 +4096,12 @@ decode_MIPS_machine_flags (char *out, unsigned int e_flags)
+   if (e_flags & EF_MIPS_FP64)
+     out = stpcpy (out, ", fp64");
+ 
++  if (e_flags & EF_MIPS_ARCH_MXU3)
++    out = stpcpy (out, ", mxu3.x");
++
++  if (e_flags & EF_MIPS_ARCH_ASE_MXU3_EXT_ABI)
++    out = stpcpy (out, ", mxu3-ext-abi");
++
+   switch ((e_flags & EF_MIPS_MACH))
+     {
+     case EF_MIPS_MACH_3900:

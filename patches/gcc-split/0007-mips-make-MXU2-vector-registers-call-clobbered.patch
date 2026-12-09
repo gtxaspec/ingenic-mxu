@@ -1,0 +1,43 @@
+From b99d20a9671174f6cd3e89ad9eb878457f0d7b0b Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 11:06:28 -0800
+Subject: [PATCH 7/11] mips: make MXU2 vector registers call-clobbered
+
+The $vr registers were marked callee-saved but the frame code never
+saves COP2 registers, so a callee clobbering $vr0/$vr1 corrupted values
+live in the caller (wrong results on T31 and qemu).  Make them
+call-used like the vendor toolchain; the caller-save path now handles
+vectors live across calls.
+---
+ gcc/config/mips/mips.cc | 11 ++++-------
+ 1 file changed, 4 insertions(+), 7 deletions(-)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 505e74d7b..02ca24298 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -21605,17 +21605,14 @@ mips_conditional_register_usage (void)
+     }
+   if (ISA_HAS_MXU2)
+     {
+-      /* All $vr regs are callee-saved.  Caller-save lowering for V4SI
+-	 currently spirals in reload (see test/codegen/out/v4i32_call_across).
+-	 Mark all callee-saved so any function that uses $vr saves it in
+-	 the prologue via su1q and restores in epilogue via lu1q.
+-	 (TODO: revisit once reload's caller-save handling for COP2 regs
+-	 is debugged. The trade-off is some prologue overhead vs ICE.)  */
++      /* All $vr regs are call-clobbered, as in the vendor toolchain: code
++	 built without -mmxu2 never saves them, so no callee could be
++	 trusted to preserve one.  $vr31 stays fixed as a scratch.  */
+       unsigned int regno;
+       for (regno = COP2_REG_FIRST; regno < COP2_REG_LAST; regno++)
+ 	{
+ 	  fixed_regs[regno] = 0;
+-	  call_used_regs[regno] = 0;
++	  call_used_regs[regno] = 1;
+ 	}
+       fixed_regs[COP2_REG_LAST] = 1;
+     }
+-- 
+2.47.3
+

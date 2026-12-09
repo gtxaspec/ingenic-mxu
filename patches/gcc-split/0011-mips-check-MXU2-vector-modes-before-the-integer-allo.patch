@@ -1,0 +1,52 @@
+From c6e2c9ab07545de281b964956328f038e2c39046 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 14:04:30 -0800
+Subject: [PATCH 11/11] mips: check MXU2 vector modes before the integer
+ allocno rule
+
+INTEGRAL_MODE_P also matches integer vector modes, so an MXU2 V4SI
+pseudo with class ALL_REGS was sent to GR_REGS before the MXU2 check.
+---
+ gcc/config/mips/mips.cc | 19 +++++++++++--------
+ 1 file changed, 11 insertions(+), 8 deletions(-)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 2601ad9b5..40f9dbf6b 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -23763,6 +23763,17 @@ static reg_class_t
+ mips_ira_change_pseudo_allocno_class (int regno, reg_class_t allocno_class,
+ 				      reg_class_t best_class ATTRIBUTE_UNUSED)
+ {
++  /* MXU2 128-bit vector pseudos live in COP2 registers (or memory).
++     Checked before the integer rule below, which also matches integer
++     vector modes and would send them to GR_REGS.
++     The GPR alternatives of the move patterns exist only so that
++     argument and return-value hard registers can be shuffled at expand
++     time; a GPR allocno home would need four consecutive GPRs and LRA
++     regularly fails to reload it (PR: setjmp + address-taken vectors).
++     Mirrors the x86 treatment of vector pseudos.  */
++  if (ISA_HAS_MXU2 && MXU2_SUPPORTED_MODE_P (PSEUDO_REGNO_MODE (regno)))
++    return COP2_REGS;
++
+   /* LRA will allocate an FPR for an integer mode pseudo instead of spilling
+      to memory if an FPR is present in the allocno class.  It is rare that
+      we actually need to place an integer mode value in an FPR so where
+@@ -23783,14 +23794,6 @@ mips_ira_change_pseudo_allocno_class (int regno, reg_class_t allocno_class,
+   if (INTEGRAL_MODE_P (PSEUDO_REGNO_MODE (regno)) && allocno_class == ALL_REGS)
+     return GR_REGS;
+ 
+-  /* MXU2 128-bit vector pseudos live in COP2 registers (or memory).
+-     The GPR alternatives of the move patterns exist only so that
+-     argument and return-value hard registers can be shuffled at expand
+-     time; a GPR allocno home would need four consecutive GPRs and LRA
+-     regularly fails to reload it (PR: setjmp + address-taken vectors).
+-     Mirrors the x86 treatment of vector pseudos.  */
+-  if (ISA_HAS_MXU2 && MXU2_SUPPORTED_MODE_P (PSEUDO_REGNO_MODE (regno)))
+-    return COP2_REGS;
+ 
+   return allocno_class;
+ }
+-- 
+2.47.3
+

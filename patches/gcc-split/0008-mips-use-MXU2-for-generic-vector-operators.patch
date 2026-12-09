@@ -1,0 +1,219 @@
+From 46abf6cd17eeab4138e4551ca027336160043942 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 11:15:57 -0800
+Subject: [PATCH 8/11] mips: use MXU2 for generic vector operators
+
+The standard-name optabs (add/sub/mul/and/ior/xor<mode>3) exist only as
+MSA patterns, so a+b, a*b, a^b on MXU2 vectors were lowered to per-lane
+scalar code through GPRs and FPRs.  Add an MXU2 alternative to those
+patterns; the mxu2_* patterns stay for the builtins.
+
+Same approach as ceesb/gcc 8c662bee1b (GPL), adapted.
+---
+ gcc/config/mips/mips-msa.md | 112 +++++++++++++++++++++---------------
+ 1 file changed, 66 insertions(+), 46 deletions(-)
+
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+index 816d56765..86fcf3cef 100644
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -125,6 +125,11 @@
+ ;; Only floating-point modes.
+ (define_mode_iterator FMSA     [V2DF V4SF])
+ 
++;; MXU2 mnemonic suffixes for the same modes (no separating dot).  The
++;; shared optab patterns below carry a "q" alternative for MXU2.
++(define_mode_attr mxu2_msafmt
++  [(V2DF "d") (V4SF "w") (V2DI "d") (V4SI "w") (V8HI "h") (V16QI "b")])
++
+ ;; Only used for reduce_plus_scal: V4SI, V8HI, V16QI have HADD.
+ (define_mode_iterator MSA_NO_HADD [V2DF V4SF V2DI])
+ 
+@@ -761,11 +766,11 @@
+ 
+ ;; Integer operations
+ (define_insn "add<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f")
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f,q")
+ 	(plus:IMSA
+-	  (match_operand:IMSA 1 "register_operand" "f,f,f")
+-	  (match_operand:IMSA 2 "reg_or_vector_same_ximm5_operand" "f,Unv5,Uuv5")))]
+-  "ISA_HAS_MSA"
++	  (match_operand:IMSA 1 "register_operand" "f,f,f,q")
++	  (match_operand:IMSA 2 "reg_or_vector_same_ximm5_operand" "f,Unv5,Uuv5,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+ {
+   switch (which_alternative)
+     {
+@@ -780,6 +785,8 @@
+       }
+     case 2:
+       return "addvi.<msafmt>\t%w0,%w1,%E2";
++    case 3:
++      return "add<mxu2_msafmt>\t%w0,%w1,%w2";
+     default:
+       gcc_unreachable ();
+     }
+@@ -789,24 +796,27 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "sub<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f")
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,q")
+ 	(minus:IMSA
+-	  (match_operand:IMSA 1 "register_operand" "f,f")
+-	  (match_operand:IMSA 2 "reg_or_vector_same_uimm5_operand" "f,Uuv5")))]
+-  "ISA_HAS_MSA"
++	  (match_operand:IMSA 1 "register_operand" "f,f,q")
++	  (match_operand:IMSA 2 "reg_or_vector_same_uimm5_operand" "f,Uuv5,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    subv.<msafmt>\t%w0,%w1,%w2
+-   subvi.<msafmt>\t%w0,%w1,%E2"
++   subvi.<msafmt>\t%w0,%w1,%E2
++   sub<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "alu_type" "simd_add")
+    (set_attr "type" "simd_int_arith")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "mul<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f")
+-	(mult:IMSA (match_operand:IMSA 1 "register_operand" "f")
+-		   (match_operand:IMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "mulv.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:IMSA 0 "register_operand" "=f,q")
++	(mult:IMSA (match_operand:IMSA 1 "register_operand" "f,q")
++		   (match_operand:IMSA 2 "register_operand" "f,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
++  "@
++   mulv.<msafmt>\t%w0,%w1,%w2
++   mul<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_mul")
+    (set_attr "mode" "<MODE>")])
+ 
+@@ -867,37 +877,39 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "xor<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f")
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f,q")
+ 	(xor:IMSA
+-	  (match_operand:IMSA 1 "register_operand" "f,f,f")
+-	  (match_operand:IMSA 2 "reg_or_vector_same_val_operand" "f,YC,Urv8")))]
+-  "ISA_HAS_MSA"
++	  (match_operand:IMSA 1 "register_operand" "f,f,f,q")
++	  (match_operand:IMSA 2 "reg_or_vector_same_val_operand" "f,YC,Urv8,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    xor.v\t%w0,%w1,%w2
+    bnegi.%v0\t%w0,%w1,%V2
+-   xori.b\t%w0,%w1,%B2"
+-  [(set_attr "type" "simd_logic,simd_bit,simd_logic")
++   xori.b\t%w0,%w1,%B2
++   xorv\t%w0,%w1,%w2"
++  [(set_attr "type" "simd_logic,simd_bit,simd_logic,simd_logic")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "ior<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f")
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f,q")
+ 	(ior:IMSA
+-	  (match_operand:IMSA 1 "register_operand" "f,f,f")
+-	  (match_operand:IMSA 2 "reg_or_vector_same_val_operand" "f,YC,Urv8")))]
+-  "ISA_HAS_MSA"
++	  (match_operand:IMSA 1 "register_operand" "f,f,f,q")
++	  (match_operand:IMSA 2 "reg_or_vector_same_val_operand" "f,YC,Urv8,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    or.v\t%w0,%w1,%w2
+    bseti.%v0\t%w0,%w1,%V2
+-   ori.b\t%w0,%w1,%B2"
+-  [(set_attr "type" "simd_logic,simd_bit,simd_logic")
++   ori.b\t%w0,%w1,%B2
++   orv\t%w0,%w1,%w2"
++  [(set_attr "type" "simd_logic,simd_bit,simd_logic,simd_logic")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "and<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f")
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,f,q")
+ 	(and:IMSA
+-	  (match_operand:IMSA 1 "register_operand" "f,f,f")
+-	  (match_operand:IMSA 2 "reg_or_vector_same_val_operand" "f,YZ,Urv8")))]
+-  "ISA_HAS_MSA"
++	  (match_operand:IMSA 1 "register_operand" "f,f,f,q")
++	  (match_operand:IMSA 2 "reg_or_vector_same_val_operand" "f,YZ,Urv8,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+ {
+   switch (which_alternative)
+     {
+@@ -912,11 +924,13 @@
+       }
+     case 2:
+       return "andi.b\t%w0,%w1,%B2";
++    case 3:
++      return "andv\t%w0,%w1,%w2";
+     default:
+       gcc_unreachable ();
+     }
+ }
+-  [(set_attr "type" "simd_logic,simd_bit,simd_logic")
++  [(set_attr "type" "simd_logic,simd_bit,simd_logic,simd_logic")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "one_cmpl<mode>2"
+@@ -974,29 +988,35 @@
+ 
+ ;; Floating-point operations
+ (define_insn "add<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(plus:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		   (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fadd.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,q")
++	(plus:FMSA (match_operand:FMSA 1 "register_operand" "f,q")
++		   (match_operand:FMSA 2 "register_operand" "f,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
++  "@
++   fadd.<msafmt>\t%w0,%w1,%w2
++   fadd<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_fadd")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "sub<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(minus:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		    (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fsub.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,q")
++	(minus:FMSA (match_operand:FMSA 1 "register_operand" "f,q")
++		    (match_operand:FMSA 2 "register_operand" "f,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
++  "@
++   fsub.<msafmt>\t%w0,%w1,%w2
++   fsub<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_fadd")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "mul<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(mult:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		   (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fmul.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,q")
++	(mult:FMSA (match_operand:FMSA 1 "register_operand" "f,q")
++		   (match_operand:FMSA 2 "register_operand" "f,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
++  "@
++   fmul.<msafmt>\t%w0,%w1,%w2
++   fmul<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_fmul")
+    (set_attr "mode" "<MODE>")])
+ 
+-- 
+2.47.3
+

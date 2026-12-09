@@ -1,0 +1,33 @@
+From 2715223bceaac383534def47c704b0fe1d6df609 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 11:15:58 -0800
+Subject: [PATCH 10/11] mips: default to -fsched-pressure with -mmxu2
+
+The pre-RA scheduler hoists loads and products far ahead of their uses;
+the matmul kernels needing ~30 $vr then spilled (101 vector spills in
+the starchy T31 kernels, 2 with -fsched-pressure, 0 with the scheduler
+off).  Enable it unless the user chose.
+---
+ gcc/config/mips/mips.cc | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 02ca24298..2601ad9b5 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -21450,6 +21450,12 @@ mips_option_override (void)
+   if (!TARGET_USE_GOT || !TARGET_EXPLICIT_RELOCS)
+     target_flags &= ~MASK_RELAX_PIC_CALLS;
+ 
++  /* The pre-RA scheduler hoists loads and products far ahead of their uses,
++     which exhausts the 32 $vr registers in MXU2 kernels and spills
++     accumulators.  The pressure-aware scheduler avoids that.  */
++  if (TARGET_MXU2 && !OPTION_SET_P (flag_sched_pressure))
++    flag_sched_pressure = 1;
++
+   /* Save base state of options.  */
+   mips_base_target_flags = target_flags;
+   mips_base_schedule_insns = flag_schedule_insns;
+-- 
+2.47.3
+
