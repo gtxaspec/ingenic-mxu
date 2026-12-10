@@ -1,0 +1,38 @@
+From 6bcf3a076b096c3ddff3734c51898453f22f2dd5 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:33:09 -0800
+Subject: [PATCH 18/26] mips: allocate all 32 MXU2 vector registers
+
+Nothing uses $vr31 as an implicit scratch; verified on a T31X that it is
+preserved across context switches between processes.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc f27dce409c5268c3019d164035f095a27f21e029
+---
+ gcc/config/mips/mips.cc | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 805140260..91ff9f9e9 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -21657,14 +21657,14 @@ mips_conditional_register_usage (void)
+     {
+       /* All $vr regs are call-clobbered, as in the vendor toolchain: code
+ 	 built without -mmxu2 never saves them, so no callee could be
+-	 trusted to preserve one.  $vr31 stays fixed as a scratch.  */
++	 trusted to preserve one.  No pattern uses $vr31 as a scratch, so
++	 all 32 are allocatable.  */
+       unsigned int regno;
+-      for (regno = COP2_REG_FIRST; regno < COP2_REG_LAST; regno++)
++      for (regno = COP2_REG_FIRST; regno <= COP2_REG_LAST; regno++)
+ 	{
+ 	  fixed_regs[regno] = 0;
+ 	  call_used_regs[regno] = 1;
+ 	}
+-      fixed_regs[COP2_REG_LAST] = 1;
+     }
+ }
+ 
+-- 
+2.47.3
+

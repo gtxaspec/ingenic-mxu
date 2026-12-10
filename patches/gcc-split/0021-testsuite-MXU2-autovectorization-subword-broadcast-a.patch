@@ -1,0 +1,129 @@
+From ef500249c03f2256f988b8bdc127918f1a2f14b4 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 16:00:02 -0800
+Subject: [PATCH 21/26] testsuite: MXU2 autovectorization, subword broadcast
+ and soft-float bridge tests
+
+---
+ .../gcc.target/mips/mxu2-autovec-saxpy.c      | 13 ++++++++++
+ .../gcc.target/mips/mxu2-autovec-widen.c      | 24 +++++++++++++++++
+ .../gcc.target/mips/mxu2-softfloat-bridge.c   | 26 +++++++++++++++++++
+ .../gcc.target/mips/mxu2-vec-dup-subword.c    | 22 ++++++++++++++++
+ 4 files changed, 85 insertions(+)
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-autovec-saxpy.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-autovec-widen.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-softfloat-bridge.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-vec-dup-subword.c
+
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-autovec-saxpy.c b/gcc/testsuite/gcc.target/mips/mxu2-autovec-saxpy.c
+new file mode 100644
+index 000000000..a75ea54a3
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-autovec-saxpy.c
+@@ -0,0 +1,13 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++saxpy (float *__restrict z, const float *x, const float *y, int n)
++{
++  for (int i = 0; i < n; i++)
++    z[i] = 2.5f * x[i] + y[i];
++}
++
++/* Fused into fmaddw under the default -ffp-contract=fast.  */
++/* { dg-final { scan-assembler "f(mul|madd)w\\t\\\$vr" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-autovec-widen.c b/gcc/testsuite/gcc.target/mips/mxu2-autovec-widen.c
+new file mode 100644
+index 000000000..7614805ff
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-autovec-widen.c
+@@ -0,0 +1,24 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++int
++dot (const short *a, const short *b, int n)
++{
++  int s = 0;
++  for (int i = 0; i < n; i++)
++    s += a[i] * b[i];
++  return s;
++}
++
++void
++blend (unsigned char *__restrict d, const unsigned char *a,
++       const unsigned char *b, int n)
++{
++  for (int i = 0; i < n; i++)
++    d[i] = (a[i] * 77 + b[i] * 179) >> 8;
++}
++
++/* { dg-final { scan-assembler "maddw\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "srlh\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "shufv\\t\\\$vr" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-softfloat-bridge.c b/gcc/testsuite/gcc.target/mips/mxu2-softfloat-bridge.c
+new file mode 100644
+index 000000000..5963dca7f
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-softfloat-bridge.c
+@@ -0,0 +1,26 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32 -msoft-float" } */
++
++typedef float v4f32 __attribute__ ((vector_size (16)));
++
++v4f32
++ins (v4f32 a, float x)
++{
++  return __builtin_mxu2_insffpu_w (a, 1, x);
++}
++
++float
++ext (v4f32 a)
++{
++  return __builtin_mxu2_mtfpu_w (a, 2);
++}
++
++v4f32
++bcast (float x)
++{
++  return __builtin_mxu2_mffpu_w (x);
++}
++
++/* { dg-final { scan-assembler "insffpuw" } } */
++/* { dg-final { scan-assembler "mtfpuw" } } */
++/* { dg-final { scan-assembler "mffpuw" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-vec-dup-subword.c b/gcc/testsuite/gcc.target/mips/mxu2-vec-dup-subword.c
+new file mode 100644
+index 000000000..fb1cb8694
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-vec-dup-subword.c
+@@ -0,0 +1,22 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++typedef short v8hi __attribute__ ((vector_size (16)));
++typedef signed char v16qi __attribute__ ((vector_size (16)));
++
++/* Broadcasting a byte or halfword used to ICE in expand_insn.  */
++v8hi
++dup_h (short x)
++{
++  return (v8hi) { x, x, x, x, x, x, x, x };
++}
++
++v16qi
++dup_b (signed char x)
++{
++  return (v16qi) { x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x };
++}
++
++/* { dg-final { scan-assembler "mfcpuh\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "mfcpub\\t\\\$vr" } } */
+-- 
+2.47.3
+

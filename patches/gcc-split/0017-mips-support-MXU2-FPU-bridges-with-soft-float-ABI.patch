@@ -1,0 +1,170 @@
+From 063a31296d2e62d79f2f4bd08c7917e80be99562 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:33:02 -0800
+Subject: [PATCH 17/26] mips: support MXU2 FPU bridges with soft-float ABI
+
+mtfpu, mffpu and insffpu name FPU registers; under -msoft-float no FPU
+register exists to allocate and the insn failed its constraints (ICE).
+Route the operand through a GPR and a hardfloat scratch sequence.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc 7af5e28af55238393f6a7e44c5a91ca7eba12187
+---
+ gcc/config/mips/mips-mxu2.md | 105 +++++++++++++++++++++++++++++++++--
+ 1 file changed, 99 insertions(+), 6 deletions(-)
+
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index 8a2b862f3..d60155915 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -1566,17 +1566,52 @@
+   DONE;
+ })
+ 
+-(define_insn "mxu2_insffpu_<mxu2fmt_f>"
++(define_expand "mxu2_insffpu_<mxu2fmt_f>"
++ [(set (match_operand:FMXU2 0 "register_operand")
++       (unspec:FMXU2 [(match_operand:FMXU2 1 "register_operand")
++		      (match_operand 2 "const_<indeximm>_operand")
++		      (match_operand:<REGOR0> 3 "reg_or_0_operand")]
++	      UNSPEC_MXU2_INSFFPU))]
++ "ISA_HAS_MXU2"
++{
++  if (TARGET_SOFT_FLOAT && !register_operand (operands[3], <REGOR0>mode))
++    operands[3] = force_reg (<REGOR0>mode, operands[3]);
++
++  if (TARGET_SOFT_FLOAT)
++    emit_insn (gen_mxu2_insffpu_<mxu2fmt_f>_soft
++	       (operands[0], operands[1], operands[2], operands[3]));
++  else
++    emit_insn (gen_mxu2_insffpu_<mxu2fmt_f>_hard
++	       (operands[0], operands[1], operands[2], operands[3]));
++  DONE;
++})
++
++(define_insn "mxu2_insffpu_<mxu2fmt_f>_hard"
+  [(set (match_operand:FMXU2 0 "register_operand" "=q")
+        (unspec:FMXU2 [(match_operand:FMXU2 1 "register_operand" "0")
+        	        (match_operand 2 "const_<indeximm>_operand" "")
+ 		(match_operand:<REGOR0> 3 "reg_or_0_operand" "f")]
+ 	       UNSPEC_MXU2_INSFFPU))]
+- "ISA_HAS_MXU2"
++ "ISA_HAS_MXU2 && TARGET_HARD_FLOAT"
+  "insffpu<mxu2fmt2>\t%w0[%2],%z3"
+  [(set_attr "mode" "TI")
+   (set_attr "lat_type" "lat3")])
+ 
++(define_insn "mxu2_insffpu_<mxu2fmt_f>_soft"
++ [(set (match_operand:FMXU2 0 "register_operand" "=q")
++       (unspec:FMXU2 [(match_operand:FMXU2 1 "register_operand" "0")
++		      (match_operand 2 "const_<indeximm>_operand" "")
++		      (match_operand:<REGOR0> 3 "register_operand" "d")]
++	      UNSPEC_MXU2_INSFFPU))]
++ "ISA_HAS_MXU2 && TARGET_SOFT_FLOAT"
++{
++  if (<REGOR0>mode == SFmode)
++    return ".set\tpush\n\t.set\thardfloat\n\tmtc1\t%3,$f0\n\tinsffpu<mxu2fmt2>\t%w0[%2],$f0\n\t.set\tpop";
++  return ".set\tpush\n\t.set\thardfloat\n\tmtc1\t%L3,$f0\n\tmtc1\t%M3,$f1\n\tinsffpu<mxu2fmt2>\t%w0[%2],$f0\n\t.set\tpop";
++}
++ [(set_attr "mode" "TI")
++  (set_attr "lat_type" "lat3")])
++
+ ;;insfmxu --> insve
+ (define_insn "mxu2_insfmxu_<mxu2fmt_f>"
+  [(set (match_operand:MXU2 0 "register_operand" "=q")
+@@ -1667,16 +1702,46 @@
+ 
+ 
+ ;;mtfpu
+-(define_insn "mxu2_mtfpu_<mxu2fmt_f>"
++(define_expand "mxu2_mtfpu_<mxu2fmt_f>"
++  [(set (match_operand:<RES> 0 "register_operand")
++	(unspec:<RES> [(match_operand:FMXU2 1 "register_operand")
++		       (match_operand 2 "const_<indeximm>_operand")]
++		      UNSPEC_MXU2_MTFPU))]
++  "ISA_HAS_MXU2"
++{
++  if (TARGET_SOFT_FLOAT)
++    emit_insn (gen_mxu2_mtfpu_<mxu2fmt_f>_soft
++	       (operands[0], operands[1], operands[2]));
++  else
++    emit_insn (gen_mxu2_mtfpu_<mxu2fmt_f>_hard
++	       (operands[0], operands[1], operands[2]));
++  DONE;
++})
++
++(define_insn "mxu2_mtfpu_<mxu2fmt_f>_hard"
+   [(set (match_operand:<RES> 0 "register_operand" "=f")
+ 	(unspec:<RES> [(match_operand:FMXU2 1 "register_operand" "q")
+ 		       (match_operand 2 "const_<indeximm>_operand" "")]
+ 		      UNSPEC_MXU2_MTFPU))]
+-  "ISA_HAS_MXU2"
++  "ISA_HAS_MXU2 && TARGET_HARD_FLOAT"
+   "mtfpu<mxu2fmt2>\t%0,%w1[%2]"
+   [(set_attr "mode"     "TI")
+    (set_attr "lat_type" "lat3")])
+ 
++(define_insn "mxu2_mtfpu_<mxu2fmt_f>_soft"
++  [(set (match_operand:<RES> 0 "register_operand" "=d")
++	(unspec:<RES> [(match_operand:FMXU2 1 "register_operand" "q")
++		       (match_operand 2 "const_<indeximm>_operand" "")]
++		      UNSPEC_MXU2_MTFPU))]
++  "ISA_HAS_MXU2 && TARGET_SOFT_FLOAT"
++{
++  if (<RES>mode == SFmode)
++    return ".set\tpush\n\t.set\thardfloat\n\tmtfpu<mxu2fmt2>\t$f0,%w1[%2]\n\tmfc1\t%0,$f0\n\t.set\tpop";
++  return ".set\tpush\n\t.set\thardfloat\n\tmtfpu<mxu2fmt2>\t$f0,%w1[%2]\n\tmfc1\t%L0,$f0\n\tmfc1\t%M0,$f1\n\t.set\tpop";
++}
++  [(set_attr "mode"     "TI")
++   (set_attr "lat_type" "lat3")])
++
+ (define_split
+   [(set (match_operand:MXU2 0 "nonimmediate_operand")
+ 	(match_operand:MXU2 1 "move_operand"))]
+@@ -1729,14 +1794,42 @@
+   DONE;
+ })
+ 
+-(define_insn "mxu2_mffpu_<mxu2fmt_f>"
++(define_expand "mxu2_mffpu_<mxu2fmt_f>"
++ [(set (match_operand:FMXU2 0 "register_operand")
++       (unspec:FMXU2 [(match_operand:<REGOR0> 1 "reg_or_0_operand")]
++	     UNSPEC_MXU2_MFFPU))]
++ "ISA_HAS_MXU2"
++{
++  if (TARGET_SOFT_FLOAT && !register_operand (operands[1], <REGOR0>mode))
++    operands[1] = force_reg (<REGOR0>mode, operands[1]);
++
++  if (TARGET_SOFT_FLOAT)
++    emit_insn (gen_mxu2_mffpu_<mxu2fmt_f>_soft (operands[0], operands[1]));
++  else
++    emit_insn (gen_mxu2_mffpu_<mxu2fmt_f>_hard (operands[0], operands[1]));
++  DONE;
++})
++
++(define_insn "mxu2_mffpu_<mxu2fmt_f>_hard"
+  [(set (match_operand:FMXU2 0 "register_operand" "=q")
+        (unspec:FMXU2 [(match_operand:<REGOR0> 1 "reg_or_0_operand" "f")]
+        UNSPEC_MXU2_MFFPU))]
+- "ISA_HAS_MXU2"
++ "ISA_HAS_MXU2 && TARGET_HARD_FLOAT"
+  "mffpu<mxu2fmt2>\t%w0,%z1"
+   [(set_attr "lat_type" "lat3")])
+ 
++(define_insn "mxu2_mffpu_<mxu2fmt_f>_soft"
++ [(set (match_operand:FMXU2 0 "register_operand" "=q")
++       (unspec:FMXU2 [(match_operand:<REGOR0> 1 "register_operand" "d")]
++	     UNSPEC_MXU2_MFFPU))]
++ "ISA_HAS_MXU2 && TARGET_SOFT_FLOAT"
++{
++  if (<REGOR0>mode == SFmode)
++    return ".set\tpush\n\t.set\thardfloat\n\tmtc1\t%1,$f0\n\tmffpu<mxu2fmt2>\t%w0,$f0\n\t.set\tpop";
++  return ".set\tpush\n\t.set\thardfloat\n\tmtc1\t%L1,$f0\n\tmtc1\t%M1,$f1\n\tmffpu<mxu2fmt2>\t%w0,$f0\n\t.set\tpop";
++}
++  [(set_attr "lat_type" "lat3")])
++
+ ;;ctcmxu/cfcmxu
+ (define_insn "mxu2_ctcmxu"
+   [(unspec_volatile [(match_operand 0 "const_uimm5_operand" "")
+-- 
+2.47.3
+

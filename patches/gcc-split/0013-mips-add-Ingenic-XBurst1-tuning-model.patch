@@ -1,0 +1,253 @@
+From 9dcc2eb374172747ac5e0e94d0a7bb840825c241 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:27:33 -0800
+Subject: [PATCH 13/26] mips: add Ingenic XBurst1 tuning model
+
+Add -mtune/-march=xburst and xburst1 with a single-issue scalar pipeline
+description and rtx costs.  The ISA stays MIPS32r2; MXU2 is not implied.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc def100de929b1c7f2f14cc3ec4db62ce848b257f
+---
+ gcc/config/mips/mips-cpus.def                |  6 ++
+ gcc/config/mips/mips.cc                      |  9 ++
+ gcc/config/mips/mips.h                       |  1 +
+ gcc/config/mips/mips.md                      |  2 +
+ gcc/config/mips/xburst1.md                   | 97 ++++++++++++++++++++
+ gcc/testsuite/gcc.target/mips/xburst-tune.c  | 33 +++++++
+ gcc/testsuite/gcc.target/mips/xburst1-tune.c | 11 +++
+ 7 files changed, 159 insertions(+)
+ create mode 100644 gcc/config/mips/xburst1.md
+ create mode 100644 gcc/testsuite/gcc.target/mips/xburst-tune.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/xburst1-tune.c
+
+diff --git a/gcc/config/mips/mips-cpus.def b/gcc/config/mips/mips-cpus.def
+index 973fd26c1..7aa57b6e7 100644
+--- a/gcc/config/mips/mips-cpus.def
++++ b/gcc/config/mips/mips-cpus.def
+@@ -110,6 +110,12 @@ MIPS_CPU ("4kem", PROCESSOR_4KC, MIPS_ISA_MIPS32R2, 0)
+ MIPS_CPU ("4kep", PROCESSOR_4KP, MIPS_ISA_MIPS32R2, 0)
+ MIPS_CPU ("4ksd", PROCESSOR_4KC, MIPS_ISA_MIPS32R2, 0)
+ 
++/* Ingenic XBurst1.  Keep the ISA and tuning choices independent: selecting
++   this processor does not enable the MXU2 ASE.  "xburst" matches the name
++   accepted by the Ingenic GCC 5 toolchain; "xburst1" is the explicit alias.  */
++MIPS_CPU ("xburst", PROCESSOR_XBURST1, MIPS_ISA_MIPS32R2, 0)
++MIPS_CPU ("xburst1", PROCESSOR_XBURST1, MIPS_ISA_MIPS32R2, 0)
++
+ MIPS_CPU ("24kc", PROCESSOR_24KC, MIPS_ISA_MIPS32R2, 0)
+ MIPS_CPU ("24kf2_1", PROCESSOR_24KF2_1, MIPS_ISA_MIPS32R2, 0)
+ MIPS_CPU ("24kf", PROCESSOR_24KF2_1, MIPS_ISA_MIPS32R2, 0)
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index df9b76683..3a4b0a1f1 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -719,6 +719,15 @@ static const struct mips_rtx_cost_data
+ 		     1,           /* branch_cost */
+ 		     4            /* memory_latency */
+   },
++  { /* XBurst1 */
++    SOFT_FP_COSTS,
++    COSTS_N_INSNS (3),            /* int_mult_si */
++    COSTS_N_INSNS (6),            /* int_mult_di */
++    COSTS_N_INSNS (34),           /* int_div_si */
++    COSTS_N_INSNS (68),           /* int_div_di */
++		     1,           /* branch_cost */
++		     2            /* memory_latency */
++  },
+   { /* 5KC */
+     SOFT_FP_COSTS,
+     COSTS_N_INSNS (4),            /* int_mult_si */
+diff --git a/gcc/config/mips/mips.h b/gcc/config/mips/mips.h
+index 6de341fb4..f19aa2621 100644
+--- a/gcc/config/mips/mips.h
++++ b/gcc/config/mips/mips.h
+@@ -323,6 +323,7 @@ struct mips_cpu_info {
+ #define TUNE_24K		    (mips_tune == PROCESSOR_24KC	\
+ 				     || mips_tune == PROCESSOR_24KF2_1	\
+ 				     || mips_tune == PROCESSOR_24KF1_1)
++#define TUNE_XBURST1               (mips_tune == PROCESSOR_XBURST1)
+ #define TUNE_74K                    (mips_tune == PROCESSOR_74KC	\
+ 				     || mips_tune == PROCESSOR_74KF2_1	\
+ 				     || mips_tune == PROCESSOR_74KF1_1  \
+diff --git a/gcc/config/mips/mips.md b/gcc/config/mips/mips.md
+index e5b6e9ee2..5638fcf03 100644
+--- a/gcc/config/mips/mips.md
++++ b/gcc/config/mips/mips.md
+@@ -25,6 +25,7 @@
+   r3000
+   4kc
+   4kp
++  xburst1
+   5kc
+   5kf
+   20kc
+@@ -1190,6 +1191,7 @@
+ (include "m5100.md")
+ (include "p6600.md")
+ (include "4k.md")
++(include "xburst1.md")
+ (include "5k.md")
+ (include "20kc.md")
+ (include "24k.md")
+diff --git a/gcc/config/mips/xburst1.md b/gcc/config/mips/xburst1.md
+new file mode 100644
+index 000000000..88acfa6bd
+--- /dev/null
++++ b/gcc/config/mips/xburst1.md
+@@ -0,0 +1,97 @@
++;; DFA pipeline description for the Ingenic XBurst1 core.
++;;
++;; The authoritative XBurst1 CPU Core Programming Manual describes a
++;; nine-stage, interlocked scalar pipeline and a non-fully-pipelined integer
++;; multiplier with three-cycle latency.  Load-use timing and the instruction
++;; ordering below are also validated on physical T31 silicon.  The structure
++;; intentionally resembles GCC's single-issue 4K model, which produced the
++;; same fast load/store ordering during the T31 differential benchmarks.
++;;
++;; Copyright (C) 2026 Free Software Foundation, Inc.
++;;
++;; This file is part of GCC.
++;;
++;; GCC is free software; you can redistribute it and/or modify it under
++;; the terms of the GNU General Public License as published by the Free
++;; Software Foundation; either version 3, or (at your option) any later
++;; version.
++
++(define_automaton "xburst1_cpu,xburst1_mdu")
++
++(define_cpu_unit "xburst1_ixu" "xburst1_cpu")
++(define_cpu_unit "xburst1_mdu" "xburst1_mdu")
++
++;; Physical T31 differentials show that two independent instructions are
++;; needed between a load and its consumer to avoid a load-use stall.  This
++;; also reproduces the schedule emitted by Ingenic GCC 5's -mtune=xburst.
++(define_insn_reservation "xburst1_load" 3
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "load"))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_prefetch" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "prefetch"))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_store" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "store"))
++  "xburst1_ixu")
++
++;; The manual specifies a maximum divide latency of 34 cycles for the scalar
++;; MDU.  Keep the MDU occupied because it is not fully pipelined.
++(define_insn_reservation "xburst1_div" 34
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "idiv")
++	    (eq_attr "mode" "!DI")))
++  "xburst1_ixu+(xburst1_mdu*34)")
++
++;; Scalar multiply has three-cycle latency and is not fully pipelined.
++(define_insn_reservation "xburst1_mult" 3
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "imul,imadd")
++	    (eq_attr "mode" "SI")))
++  "xburst1_ixu+(xburst1_mdu*3)")
++
++(define_insn_reservation "xburst1_mul3" 3
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "imul3")
++	    (eq_attr "mode" "SI")))
++  "xburst1_ixu+(xburst1_mdu*3)")
++
++(define_insn_reservation "xburst1_mthilo" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "mthi,mtlo"))
++  "xburst1_ixu+xburst1_mdu")
++
++(define_insn_reservation "xburst1_mfhilo" 2
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "mfhi,mflo"))
++  "xburst1_ixu+xburst1_mdu")
++
++(define_insn_reservation "xburst1_alu" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type"
++		"arith,condmove,const,logical,move,nop,shift,signext,slt"))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_branch" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "branch"))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_jump" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "jump,call"))
++  "xburst1_ixu")
++
++;; MXU2 patterns imported from Ingenic currently carry their architectural
++;; latency in lat_type but mostly retain type=unknown.  Treat such operations
++;; as single-issue here; physical performance tests remain the authority for
++;; profitability.  A later throughput model can consume lat_type without
++;; changing the public -mtune name.
++(define_insn_reservation "xburst1_unknown" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "unknown,multi,atomic,syncloop"))
++  "xburst1_ixu+xburst1_mdu")
+diff --git a/gcc/testsuite/gcc.target/mips/xburst-tune.c b/gcc/testsuite/gcc.target/mips/xburst-tune.c
+new file mode 100644
+index 000000000..6b30badd9
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/xburst-tune.c
+@@ -0,0 +1,33 @@
++/* { dg-do compile } */
++/* { dg-options "-march=mips32r2 -mtune=xburst -mabi=32 -msoft-float" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++xburst_add_u16 (unsigned short *__restrict d,
++		const unsigned short *__restrict a,
++		const unsigned short *__restrict b,
++		unsigned int n)
++{
++  unsigned int i;
++
++  for (i = 0; i < n; ++i)
++    d[i] = a[i] + b[i];
++}
++
++void
++xburst_mul_add_u32 (unsigned int *__restrict d,
++		    const unsigned int *__restrict a,
++		    const unsigned int *__restrict b,
++		    unsigned int n)
++{
++  unsigned int i;
++
++  for (i = 0; i < n; ++i)
++    d[i] = a[i] * b[i] + 65537U;
++}
++
++/* Fill the measured three-cycle load-use distance with two pointer updates.  */
++/* { dg-final { scan-assembler "lhu\t.*\n\tlhu\t.*\n\taddiu\t.*\n\taddiu\t.*\n\taddu\t" } } */
++
++/* Independent integer issue fills the three-cycle multiply-result latency.  */
++/* { dg-final { scan-assembler "mul\t.*\n\taddiu\t.*\n\taddu\t" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/xburst1-tune.c b/gcc/testsuite/gcc.target/mips/xburst1-tune.c
+new file mode 100644
+index 000000000..2fe61e983
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/xburst1-tune.c
+@@ -0,0 +1,11 @@
++/* { dg-do compile } */
++/* { dg-options "-march=mips32r2 -mtune=xburst1 -mabi=32 -msoft-float" } */
++/* { dg-skip-if "alias acceptance at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++int
++xburst1_multiply (int a, int b)
++{
++  return a * b;
++}
++
++/* { dg-final { scan-assembler "mul\t" } } */
+-- 
+2.47.3
+

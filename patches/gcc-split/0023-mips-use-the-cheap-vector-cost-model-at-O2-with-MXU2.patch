@@ -1,0 +1,38 @@
+From de03e9170baf2772401770797d351de07042e585 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 16:08:47 -0800
+Subject: [PATCH 23/26] mips: use the cheap vector cost model at -O2 with MXU2
+
+The -O2 default (very-cheap) rejects loops that need a scalar remainder,
+such as a float add over a runtime count (7.4 vs 18.3 ns/elem on a T31X
+once vectorized).  Keep an explicit -fvect-cost-model and other targets.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc 8c662bee1be3fe3f415564f51fa56ccd555c601f
+---
+ gcc/config/mips/mips.cc | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 91ff9f9e9..f54b44293 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -20948,6 +20948,16 @@ mips_option_override (void)
+ {
+   int i, regno, mode;
+ 
++  /* GCC's generic -O2 default is the very-cheap vector cost model, which
++     rejects otherwise profitable MXU2 loops whenever they need a scalar
++     remainder (float add over a runtime count, for one).  Use the cheap
++     model for an explicitly selected MXU2 target at -O2, keeping an
++     explicit user choice and the normal defaults for other code.  */
++  if (TARGET_MXU2
++      && optimize == 2
++      && !global_options_set.x_flag_vect_cost_model)
++    flag_vect_cost_model = VECT_COST_MODEL_CHEAP;
++
+   if (OPTION_SET_P (mips_isa_option))
+     mips_isa_option_info = &mips_cpu_info_table[mips_isa_option];
+ 
+-- 
+2.47.3
+

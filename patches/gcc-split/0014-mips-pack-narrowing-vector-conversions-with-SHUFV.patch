@@ -1,0 +1,150 @@
+From b0494f0f48bfa2d56627afba505e9bdbe434cbac Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:27:45 -0800
+Subject: [PATCH 14/26] mips: pack narrowing vector conversions with SHUFV
+
+vec_pack_trunc_v8hi and vec_pack_usat_v8hi for MXU2, so loops that
+narrow halfwords to bytes (with or without a clamp) vectorize.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc 6eeb8b72aa48c1cc1243d57d37421783664047d1
+---
+ gcc/config/mips/mips-msa.md                   | 30 ++++++++++++++++++-
+ gcc/config/mips/mips-mxu2.md                  | 30 +++++++++++++++++++
+ .../g++.target/mips/mxu2-pack-narrow.C        | 17 +++++++++++
+ .../gcc.target/mips/mxu2-pack-narrow.c        | 18 +++++++++++
+ 4 files changed, 94 insertions(+), 1 deletion(-)
+ create mode 100644 gcc/testsuite/g++.target/mips/mxu2-pack-narrow.C
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-pack-narrow.c
+
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+index 9f2fc624e..2571660d0 100644
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -250,7 +250,35 @@
+ })
+ 
+ ;; pckev pattern with implicit type conversion.
+-(define_insn "vec_pack_trunc_<mode>"
++(define_expand "vec_pack_trunc_<mode>"
++   [(set (match_operand:<VHMODE> 0 "register_operand" "=f")
++	 (vec_concat:<VHMODE>
++	   (truncate:<VTRUNCMODE>
++	     (match_operand:IMSA_DWH 1 "register_operand" "f"))
++	   (truncate:<VTRUNCMODE>
++	     (match_operand:IMSA_DWH 2 "register_operand" "f"))))]
++  "ISA_HAS_MSA
++   || (ISA_HAS_MXU2 && <MODE>mode == V8HImode && !BYTES_BIG_ENDIAN)"
++{
++  if (ISA_HAS_MXU2 && <MODE>mode == V8HImode)
++    {
++      rtvec selectors = gen_rtvec (16,
++	GEN_INT (1),  GEN_INT (5),  GEN_INT (9),  GEN_INT (13),
++	GEN_INT (17), GEN_INT (21), GEN_INT (25), GEN_INT (29),
++	GEN_INT (0),  GEN_INT (4),  GEN_INT (8),  GEN_INT (12),
++	GEN_INT (16), GEN_INT (20), GEN_INT (24), GEN_INT (28));
++      rtx control = force_reg (V16QImode,
++			       gen_rtx_CONST_VECTOR (V16QImode, selectors));
++
++      emit_insn (gen_mxu2_shufv_b (operands[0],
++				   gen_lowpart (V16QImode, operands[1]),
++				   gen_lowpart (V16QImode, operands[2]),
++				   control));
++      DONE;
++    }
++})
++
++(define_insn "*msa_vec_pack_trunc_<mode>"
+    [(set (match_operand:<VHMODE> 0 "register_operand" "=f")
+ 	 (vec_concat:<VHMODE>
+ 	   (truncate:<VTRUNCMODE>
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index 49f070294..8a2b862f3 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -1497,6 +1497,36 @@
+  [(set_attr "mode" "TI")
+   (set_attr "lat_type" "lat3")])
+ 
++;; Saturate two vectors of unsigned halfwords to the byte range and pack the
++;; low byte of each lane.  SATUH performs the saturation but does not narrow;
++;; SHUFV supplies the packing step.  Its selectors address an interleaving of
++;; operand 2 and operand 1, hence selectors 1,5,... choose successive low
++;; bytes from operand 1 and 0,4,... choose them from operand 2.
++(define_expand "vec_pack_usat_v8hi"
++  [(set (match_operand:V16QI 0 "register_operand")
++	(vec_concat:V16QI
++	 (us_truncate:V8QI (match_operand:V8HI 1 "register_operand"))
++	 (us_truncate:V8QI (match_operand:V8HI 2 "register_operand"))))]
++  "ISA_HAS_MXU2 && !BYTES_BIG_ENDIAN"
++{
++  rtvec selectors = gen_rtvec (16,
++	GEN_INT (1),  GEN_INT (5),  GEN_INT (9),  GEN_INT (13),
++	GEN_INT (17), GEN_INT (21), GEN_INT (25), GEN_INT (29),
++	GEN_INT (0),  GEN_INT (4),  GEN_INT (8),  GEN_INT (12),
++	GEN_INT (16), GEN_INT (20), GEN_INT (24), GEN_INT (28));
++  rtx first = gen_reg_rtx (V8HImode);
++  rtx second = gen_reg_rtx (V8HImode);
++  rtx control = force_reg (V16QImode,
++			   gen_rtx_CONST_VECTOR (V16QImode, selectors));
++
++  emit_insn (gen_mxu2_satu_h (first, operands[1], GEN_INT (7)));
++  emit_insn (gen_mxu2_satu_h (second, operands[2], GEN_INT (7)));
++  emit_insn (gen_mxu2_shufv_b (operands[0],
++			       gen_lowpart (V16QImode, first),
++			       gen_lowpart (V16QImode, second), control));
++  DONE;
++})
++
+ ;;insfc(f)pu  -> insert
+ (define_insn "mxu2_insfcpu_<mxu2fmt_f>"
+  [(set (match_operand:IMXU2 0 "register_operand" "=q")
+diff --git a/gcc/testsuite/g++.target/mips/mxu2-pack-narrow.C b/gcc/testsuite/g++.target/mips/mxu2-pack-narrow.C
+new file mode 100644
+index 000000000..1a3d7663d
+--- /dev/null
++++ b/gcc/testsuite/g++.target/mips/mxu2-pack-narrow.C
+@@ -0,0 +1,17 @@
++/* { dg-do compile } */
++/* { dg-options "-O2 -ftree-vectorize -mmxu2 -march=mips32r2 -mtune=xburst -mabi=32 -fdump-tree-vect-details" } */
++
++void
++narrow_clamp (unsigned char *__restrict output,
++	      const unsigned short *__restrict input, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    {
++      unsigned short value = input[i];
++      output[i] = value > 255 ? 255 : value;
++    }
++}
++
++/* { dg-final { scan-tree-dump "loop vectorized using 16 byte vectors" "vect" } } */
++/* { dg-final { scan-assembler "minuh\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "shufv\\t\\\$vr" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-pack-narrow.c b/gcc/testsuite/gcc.target/mips/mxu2-pack-narrow.c
+new file mode 100644
+index 000000000..ac561b7c4
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-pack-narrow.c
+@@ -0,0 +1,18 @@
++/* { dg-do compile } */
++/* { dg-options "-ftree-vectorize -mmxu2 -march=mips32r2 -mtune=xburst -mabi=32 -fdump-tree-vect-details" } */
++/* { dg-skip-if "requires -O2 vectorization" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++narrow_clamp (unsigned char *__restrict output,
++	      const unsigned short *__restrict input, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    {
++      unsigned short value = input[i];
++      output[i] = value > 255 ? 255 : value;
++    }
++}
++
++/* { dg-final { scan-tree-dump "loop vectorized using 16 byte vectors" "vect" } } */
++/* { dg-final { scan-assembler "minuh\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "shufv\\t\\\$vr" } } */
+-- 
+2.47.3
+

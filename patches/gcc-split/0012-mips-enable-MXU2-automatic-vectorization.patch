@@ -1,0 +1,232 @@
+From 75ec8a75cf3b4eff6717399a47752dbcad4db713 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:27:19 -0800
+Subject: [PATCH 12/26] mips: enable MXU2 automatic vectorization
+
+Offer the MXU2 vector modes to the vectorizer, add the min/max
+alternatives to the shared MSA optab patterns, and expand
+vec_unpack{s,u}_{hi,lo} with SHUFV plus an arithmetic shift.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc 8c662bee1be3fe3f415564f51fa56ccd555c601f
+---
+ gcc/config/mips/mips-msa.md | 52 +++++++++++++------------
+ gcc/config/mips/mips.cc     | 75 ++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 101 insertions(+), 26 deletions(-)
+
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+index 86fcf3cef..9f2fc624e 100644
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -287,7 +287,7 @@
+ (define_expand "vec_unpacks_hi_<mode>"
+   [(match_operand:<VDMODE> 0 "register_operand")
+    (match_operand:IMSA_WHB 1 "register_operand")]
+-  "ISA_HAS_MSA"
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+ {
+   mips_expand_vec_unpack (operands, false/*unsigned_p*/, true/*high_p*/);
+   DONE;
+@@ -296,7 +296,7 @@
+ (define_expand "vec_unpacks_lo_<mode>"
+   [(match_operand:<VDMODE> 0 "register_operand")
+    (match_operand:IMSA_WHB 1 "register_operand")]
+-  "ISA_HAS_MSA"
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+ {
+   mips_expand_vec_unpack (operands, false/*unsigned_p*/, false/*high_p*/);
+   DONE;
+@@ -305,7 +305,7 @@
+ (define_expand "vec_unpacku_hi_<mode>"
+   [(match_operand:<VDMODE> 0 "register_operand")
+    (match_operand:IMSA_WHB 1 "register_operand")]
+-  "ISA_HAS_MSA"
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+ {
+   mips_expand_vec_unpack (operands, true/*unsigned_p*/, true/*high_p*/);
+   DONE;
+@@ -314,7 +314,7 @@
+ (define_expand "vec_unpacku_lo_<mode>"
+   [(match_operand:<VDMODE> 0 "register_operand")
+    (match_operand:IMSA_WHB 1 "register_operand")]
+-  "ISA_HAS_MSA"
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+ {
+   mips_expand_vec_unpack (operands, true/*unsigned_p*/, false/*high_p*/);
+   DONE;
+@@ -2304,24 +2304,26 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "smax<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f")
+-	(smax:IMSA (match_operand:IMSA 1 "register_operand" "f,f")
+-		   (match_operand:IMSA 2 "reg_or_vector_same_simm5_operand" "f,Usv5")))]
+-  "ISA_HAS_MSA"
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,q")
++	(smax:IMSA (match_operand:IMSA 1 "register_operand" "f,f,q")
++		   (match_operand:IMSA 2 "reg_or_vector_same_simm5_operand" "f,Usv5,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    max_s.<msafmt>\t%w0,%w1,%w2
+-   maxi_s.<msafmt>\t%w0,%w1,%E2"
++   maxi_s.<msafmt>\t%w0,%w1,%E2
++   maxs<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_int_arith")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "umax<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f")
+-	(umax:IMSA (match_operand:IMSA 1 "register_operand" "f,f")
+-		   (match_operand:IMSA 2 "reg_or_vector_same_uimm5_operand" "f,Uuv5")))]
+-  "ISA_HAS_MSA"
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,q")
++	(umax:IMSA (match_operand:IMSA 1 "register_operand" "f,f,q")
++		   (match_operand:IMSA 2 "reg_or_vector_same_uimm5_operand" "f,Uuv5,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    max_u.<msafmt>\t%w0,%w1,%w2
+-   maxi_u.<msafmt>\t%w0,%w1,%B2"
++   maxi_u.<msafmt>\t%w0,%w1,%B2
++   maxu<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_int_arith")
+    (set_attr "mode" "<MODE>")])
+ 
+@@ -2338,24 +2340,26 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "smin<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f")
+-	(smin:IMSA (match_operand:IMSA 1 "register_operand" "f,f")
+-		   (match_operand:IMSA 2 "reg_or_vector_same_simm5_operand" "f,Usv5")))]
+-  "ISA_HAS_MSA"
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,q")
++	(smin:IMSA (match_operand:IMSA 1 "register_operand" "f,f,q")
++		   (match_operand:IMSA 2 "reg_or_vector_same_simm5_operand" "f,Usv5,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    min_s.<msafmt>\t%w0,%w1,%w2
+-   mini_s.<msafmt>\t%w0,%w1,%E2"
++   mini_s.<msafmt>\t%w0,%w1,%E2
++   mins<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_int_arith")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "umin<mode>3"
+-  [(set (match_operand:IMSA 0 "register_operand" "=f,f")
+-	(umin:IMSA (match_operand:IMSA 1 "register_operand" "f,f")
+-		   (match_operand:IMSA 2 "reg_or_vector_same_uimm5_operand" "f,Uuv5")))]
+-  "ISA_HAS_MSA"
++  [(set (match_operand:IMSA 0 "register_operand" "=f,f,q")
++	(umin:IMSA (match_operand:IMSA 1 "register_operand" "f,f,q")
++		   (match_operand:IMSA 2 "reg_or_vector_same_uimm5_operand" "f,Uuv5,q")))]
++  "ISA_HAS_MSA || ISA_HAS_MXU2"
+   "@
+    min_u.<msafmt>\t%w0,%w1,%w2
+-   mini_u.<msafmt>\t%w0,%w1,%B2"
++   mini_u.<msafmt>\t%w0,%w1,%B2
++   minu<mxu2_msafmt>\t%w0,%w1,%w2"
+   [(set_attr "type" "simd_int_arith")
+    (set_attr "mode" "<MODE>")])
+ 
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 40f9dbf6b..df9b76683 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -14263,7 +14263,7 @@ mips_preferred_simd_mode (scalar_mode mode)
+       && mode == SFmode)
+     return V2SFmode;
+ 
+-  if (!ISA_HAS_MSA)
++  if (!ISA_HAS_MSA && !ISA_HAS_MXU2)
+     return word_mode;
+ 
+   switch (mode)
+@@ -14294,7 +14294,7 @@ mips_preferred_simd_mode (scalar_mode mode)
+ static unsigned int
+ mips_autovectorize_vector_modes (vector_modes *modes, bool)
+ {
+-  if (ISA_HAS_MSA)
++  if (ISA_HAS_MSA || ISA_HAS_MXU2)
+     modes->safe_push (V16QImode);
+   return 0;
+ }
+@@ -22881,6 +22881,77 @@ mips_expand_vec_unpack (rtx operands[2], bool unsigned_p, bool high_p)
+   rtx (*cmpFunc) (rtx, rtx, rtx);
+   rtx tmp, dest, zero;
+ 
++  if (MXU2_SUPPORTED_MODE_P (imode))
++    {
++      machine_mode omode = GET_MODE (operands[0]);
++      unsigned int input_bytes = GET_MODE_UNIT_SIZE (imode);
++      unsigned int output_bytes = GET_MODE_UNIT_SIZE (omode);
++      unsigned int output_elements = GET_MODE_NUNITS (omode);
++      unsigned int input_elements = GET_MODE_NUNITS (imode);
++      unsigned int first = high_p ? input_elements / 2 : 0;
++      rtvec selectors = rtvec_alloc (16);
++
++      /* SHUFV selects bytes from an interleaved concatenation of its two
++	 inputs.  Passing the source twice makes selector 2*N+1 select byte N.
++	 Selector bit 7 requests a zero byte.  For signed extension, duplicate
++	 the narrow element into both halves of the wide element and then use
++	 an arithmetic shift to reproduce its sign bits.  */
++      for (unsigned int element = 0; element < output_elements; ++element)
++	for (unsigned int byte = 0; byte < output_bytes; ++byte)
++	  {
++	    unsigned int output_byte = element * output_bytes + byte;
++	    if (byte < input_bytes)
++	      {
++		unsigned int source_byte
++		  = (first + element) * input_bytes + byte;
++		RTVEC_ELT (selectors, output_byte)
++		  = GEN_INT (2 * source_byte + 1);
++	      }
++	    else if (unsigned_p)
++	      RTVEC_ELT (selectors, output_byte) = GEN_INT (0x80);
++	    else
++	      {
++		unsigned int source_byte
++		  = (first + element) * input_bytes + byte - input_bytes;
++		RTVEC_ELT (selectors, output_byte)
++		  = GEN_INT (2 * source_byte + 1);
++	      }
++	  }
++
++      rtx source = gen_lowpart (V16QImode, operands[1]);
++      rtx control = force_reg (V16QImode,
++			       gen_rtx_CONST_VECTOR (V16QImode, selectors));
++      rtx shuffled = gen_reg_rtx (V16QImode);
++      emit_insn (gen_mxu2_shufv_b (shuffled, source, source, control));
++
++      rtx wide = gen_lowpart (omode, shuffled);
++      if (!unsigned_p)
++	{
++	  rtx amount = force_reg (omode,
++				  mips_gen_const_int_vector
++				    (omode, input_bytes * BITS_PER_UNIT));
++	  rtx shifted = gen_reg_rtx (omode);
++	  switch (omode)
++	    {
++	    case E_V8HImode:
++	      emit_insn (gen_mxu2_vashrv8hi3 (shifted, wide, amount));
++	      break;
++	    case E_V4SImode:
++	      emit_insn (gen_mxu2_vashrv4si3 (shifted, wide, amount));
++	      break;
++	    case E_V2DImode:
++	      emit_insn (gen_mxu2_vashrv2di3 (shifted, wide, amount));
++	      break;
++	    default:
++	      gcc_unreachable ();
++	    }
++	  wide = shifted;
++	}
++
++      emit_move_insn (operands[0], wide);
++      return;
++    }
++
+   if (MSA_SUPPORTED_MODE_P (imode))
+     {
+       switch (imode)
+-- 
+2.47.3
+

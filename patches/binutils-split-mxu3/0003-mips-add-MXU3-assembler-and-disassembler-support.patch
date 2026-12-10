@@ -6,7 +6,7 @@ gas -mmxu3, -mmxu3.1, -mmxu3-ext-abi and .module mxu3extabi; register
 parsing and branch encoding; objdump -M mxu3 and -M mxu3.1.
 ---
 diff --git a/gas/config/tc-mips.c b/gas/config/tc-mips.c
-index 62c65c55..f68ec76c 100644
+index 138d79fa..0f5c9f83 100644
 --- a/gas/config/tc-mips.c
 +++ b/gas/config/tc-mips.c
 @@ -271,6 +271,9 @@ struct mips_set_options
@@ -378,7 +378,7 @@ index 62c65c55..f68ec76c 100644
    /* 32 bit code with 64 bit FP registers.  */
    fpabi = bfd_elf_get_obj_attr_int (stdoutput, OBJ_ATTR_GNU,
  				    Tag_GNU_MIPS_ABI_FP);
-@@ -20523,6 +20697,13 @@ MIPS options:\n\
+@@ -20527,6 +20701,13 @@ MIPS options:\n\
  -mmxu2			generate Ingenic MXU2 128-bit SIMD instructions\n\
  -mno-mxu2		do not generate Ingenic MXU2 instructions\n"));
    fprintf (stream, _("\

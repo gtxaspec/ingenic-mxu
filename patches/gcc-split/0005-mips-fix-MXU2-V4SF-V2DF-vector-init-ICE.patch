@@ -1,0 +1,49 @@
+From d98668b23bdba8abd2f60a1c5915db14e5864dea Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 11:06:23 -0800
+Subject: [PATCH 5/26] mips: fix MXU2 V4SF/V2DF vector init ICE
+
+mips_expand_vector_init had no V4SF/V2DF case in the MXU2 element-insert
+path, and no vec_duplicate pattern for float vectors, so generic float
+vector code (a[i]*b[i]+c[i]-b[i]) hit gcc_unreachable.  Add the vec_set
+cases and a vec_duplicate<FMXU2> insn using mffpu.
+---
+ gcc/config/mips/mips-mxu2.md | 8 ++++++++
+ gcc/config/mips/mips.cc      | 2 ++
+ 2 files changed, 10 insertions(+)
+
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index 4a1bba8cc..cd14cb50b 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -1680,6 +1680,14 @@
+   [(set_attr "lat_type" "lat3")])
+ 
+ 
++(define_insn "vec_duplicate<mode>"
++  [(set (match_operand:FMXU2 0 "register_operand" "=q")
++	(vec_duplicate:FMXU2
++	  (match_operand:<REGOR0> 1 "register_operand" "f")))]
++  "ISA_HAS_MXU2"
++  "mffpu<mxu2fmt2>\t%w0,%1"
++  [(set_attr "lat_type" "lat3")])
++
+ (define_split
+   [(set (match_operand:V2DI 0 "register_operand")
+ 	(unspec:V2DI [(match_operand:DI 1 "reg_or_0_operand")]
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index f2ceac143..c816cd199 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -23246,6 +23246,8 @@ mips_expand_vector_init (rtx target, rtx vals)
+ 	    case E_V8HImode:  emit_insn (gen_vec_setv8hi  (target, temp, GEN_INT (i))); break;
+ 	    case E_V4SImode:  emit_insn (gen_vec_setv4si  (target, temp, GEN_INT (i))); break;
+ 	    case E_V2DImode:  emit_insn (gen_vec_setv2di  (target, temp, GEN_INT (i))); break;
++	    case E_V4SFmode:  emit_insn (gen_vec_setv4sf  (target, temp, GEN_INT (i))); break;
++	    case E_V2DFmode:  emit_insn (gen_vec_setv2df  (target, temp, GEN_INT (i))); break;
+ 	    default: gcc_unreachable ();
+ 	    }
+ 	}
+-- 
+2.47.3
+

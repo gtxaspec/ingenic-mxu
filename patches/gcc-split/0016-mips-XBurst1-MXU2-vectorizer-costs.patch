@@ -1,0 +1,70 @@
+From cab44a42e64401268a0fbaa4890340c659c9e4d1 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:28:54 -0800
+Subject: [PATCH 16/26] mips: XBurst1 MXU2 vectorizer costs
+
+Cost permutes and unaligned stores at 2 and lane extraction at 2.  A
+stride-3 float loop vectorized into shuffles at unit cost and ran at 31.9
+ns/element against 15.3 scalar on a T31X; with these costs it stays
+scalar, while an in-order float reduction (8.6 against 11.5) still
+vectorizes.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc f27dce409c5268c3019d164035f095a27f21e029
+---
+ gcc/config/mips/mips.cc | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 661e984cb..805140260 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -14303,6 +14303,36 @@ mips_preferred_simd_mode (scalar_mode mode)
+   return word_mode;
+ }
+ 
++/* XBurst1 costs for the generic vectorizer.  Lane extraction and
++   permutes are several cycles each: with the default unit costs a loop that
++   reads at stride 3 vectorized into shuffles and ran at half the scalar
++   speed on a T31X.  Vector loads, stores and the broadcast stay cheap.  */
++static int
++mips_builtin_vectorization_cost (enum vect_cost_for_stmt kind, tree vectype,
++				 int misalign)
++{
++  if (!TARGET_MXU2)
++    return default_builtin_vectorization_cost (kind, vectype, misalign);
++
++  switch (kind)
++    {
++    case vector_load:
++    case vector_store:
++      return 1;
++    case unaligned_load:
++      return 1;
++    case unaligned_store:
++      return 2;
++    case vec_to_scalar:
++      return 2;
++    case vec_perm:
++    case vec_promote_demote:
++      return 2;
++    default:
++      return default_builtin_vectorization_cost (kind, vectype, misalign);
++    }
++}
++
+ /* Implement TARGET_VECTORIZE_AUTOVECTORIZE_VECTOR_MODES.  */
+ 
+ static unsigned int
+@@ -24292,6 +24322,9 @@ mips_print_patchable_function_entry (FILE *file ATTRIBUTE_UNUSED,
+ #undef TARGET_VECTORIZE_VEC_PERM_CONST
+ #define TARGET_VECTORIZE_VEC_PERM_CONST mips_vectorize_vec_perm_const
+ 
++#undef TARGET_VECTORIZE_BUILTIN_VECTORIZATION_COST
++#define TARGET_VECTORIZE_BUILTIN_VECTORIZATION_COST mips_builtin_vectorization_cost
++
+ #undef TARGET_SCHED_REASSOCIATION_WIDTH
+ #define TARGET_SCHED_REASSOCIATION_WIDTH mips_sched_reassociation_width
+ 
+-- 
+2.47.3
+

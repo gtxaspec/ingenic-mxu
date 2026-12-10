@@ -1,0 +1,122 @@
+From f3df68f678100aa9472ba0732c3b3e39cc64f5e9 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 16:18:15 -0800
+Subject: [PATCH 25/26] mips: XBurst1 load-use latency 4, two-cycle ror/ext/ins
+
+A lw followed by a dependent addu runs at one instruction per 7 cycles
+in a 4-instruction loop on a T31X, so the load-use latency is 4, not 3.
+ror, ext, ins and seb/seh take 2 cycles; mul takes 4.  Tag the first
+three with an xb1_slow attribute (default no) so no other CPU model sees
+a difference.
+---
+ gcc/config/mips/mips.md                     |  8 ++++++++
+ gcc/config/mips/xburst1.md                  | 22 ++++++++++++++-------
+ gcc/testsuite/gcc.target/mips/xburst-tune.c |  7 ++++---
+ 3 files changed, 27 insertions(+), 10 deletions(-)
+
+diff --git a/gcc/config/mips/mips.md b/gcc/config/mips/mips.md
+index b9cfe2e44..4b943684b 100644
+--- a/gcc/config/mips/mips.md
++++ b/gcc/config/mips/mips.md
+@@ -247,6 +247,11 @@
+ (define_attr "alu_type" "unknown,add,sub,not,nor,and,or,xor,simd_add"
+   (const_string "unknown"))
+ 
++;; "yes" for ALU instructions that take two cycles instead of one on XBurst1
++;; (ror, ext, ins); used only by xburst1.md.
++(define_attr "xb1_slow" "no,yes"
++  (const_string "no"))
++
+ ;; Main data type used by the insn
+ (define_attr "mode" "unknown,none,QI,HI,SI,DI,TI,SF,DF,TF,FPSW,
+   V2DI,V4SI,V8HI,V16QI,V2DF,V4SF"
+@@ -4436,6 +4441,7 @@
+ 		       INTVAL (operands[3]))"
+   "<d>ext\t%0,%1,%3,%2"
+   [(set_attr "type"	"arith")
++   (set_attr "xb1_slow" "yes")
+    (set_attr "extended_mips16"  "yes")
+    (set_attr "mode"	"<MODE>")])
+ 
+@@ -4511,6 +4517,7 @@
+ 		       INTVAL (operands[2]))"
+   "<d>ins\t%0,%z3,%2,%1"
+   [(set_attr "type"	"arith")
++   (set_attr "xb1_slow" "yes")
+    (set_attr "extended_mips16"  "yes")
+    (set_attr "mode"	"<MODE>")])
+ 
+@@ -6040,6 +6047,7 @@
+   return "<d>ror\t%0,%1,%2";
+ }
+   [(set_attr "type" "shift")
++   (set_attr "xb1_slow" "yes")
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "bswaphi2"
+diff --git a/gcc/config/mips/xburst1.md b/gcc/config/mips/xburst1.md
+index 87b2e5722..a901c3457 100644
+--- a/gcc/config/mips/xburst1.md
++++ b/gcc/config/mips/xburst1.md
+@@ -24,10 +24,11 @@
+ (define_cpu_unit "xburst1_mxu2_mem" "xburst1_mxu2")
+ (define_cpu_unit "xburst1_mxu2_mul" "xburst1_mxu2")
+ 
+-;; Physical T31 differentials show that two independent instructions are
+-;; needed between a load and its consumer to avoid a load-use stall.  This
+-;; also reproduces the schedule emitted by Ingenic GCC 5's -mtune=xburst.
+-(define_insn_reservation "xburst1_load" 3
++;; Measured on a T31X: a load-use chain costs four cycles, so three
++;; independent instructions are needed between a load and its consumer to
++;; avoid a stall (a loop of lw, addu, bne with its delay slot takes 7 cycles
++;; for 4 instructions).
++(define_insn_reservation "xburst1_load" 4
+   (and (eq_attr "cpu" "xburst1")
+        (and (eq_attr "type" "load,fpload,fpidxload")
+ 	    (eq_attr "mxu2_execunit" "unknown")))
+@@ -75,15 +76,22 @@
+        (eq_attr "type" "mfhi,mflo"))
+   "xburst1_ixu+xburst1_mdu")
+ 
++;; ror, ext and ins take two cycles on silicon, like seb/seh; plain shifts
++;; and logic take one.
++(define_insn_reservation "xburst1_alu2" 2
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "xb1_slow" "yes")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu")
++
+ (define_insn_reservation "xburst1_alu" 1
+   (and (eq_attr "cpu" "xburst1")
+        (and (eq_attr "type"
+ 		     "arith,condmove,const,logical,move,nop,shift,slt")
+-	    (eq_attr "mxu2_execunit" "unknown")))
++	    (and (eq_attr "xb1_slow" "no")
++		 (eq_attr "mxu2_execunit" "unknown"))))
+   "xburst1_ixu")
+ 
+-;; seb/seh take two cycles on silicon, like ror, ext and ins; plain
+-;; shifts and logic take one.
+ (define_insn_reservation "xburst1_signext" 2
+   (and (eq_attr "cpu" "xburst1")
+        (eq_attr "type" "signext"))
+diff --git a/gcc/testsuite/gcc.target/mips/xburst-tune.c b/gcc/testsuite/gcc.target/mips/xburst-tune.c
+index 6b30badd9..c604ccb3c 100644
+--- a/gcc/testsuite/gcc.target/mips/xburst-tune.c
++++ b/gcc/testsuite/gcc.target/mips/xburst-tune.c
+@@ -26,8 +26,9 @@ xburst_mul_add_u32 (unsigned int *__restrict d,
+     d[i] = a[i] * b[i] + 65537U;
+ }
+ 
+-/* Fill the measured three-cycle load-use distance with two pointer updates.  */
++/* Fill the load-use distance with pointer updates.  */
+ /* { dg-final { scan-assembler "lhu\t.*\n\tlhu\t.*\n\taddiu\t.*\n\taddiu\t.*\n\taddu\t" } } */
+ 
+-/* Independent integer issue fills the three-cycle multiply-result latency.  */
+-/* { dg-final { scan-assembler "mul\t.*\n\taddiu\t.*\n\taddu\t" } } */
++/* The four-cycle load-use distance is covered before the multiply starts:
++   both loads, three pointer updates, then the multiply.  */
++/* { dg-final { scan-assembler "lw\t.*\n\tlw\t.*\n\taddiu\t.*\n\taddiu\t.*\n\taddiu\t.*\n\tmul\t" } } */
+-- 
+2.47.3
+

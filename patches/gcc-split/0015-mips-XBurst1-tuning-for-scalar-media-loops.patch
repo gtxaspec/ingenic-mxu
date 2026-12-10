@@ -1,0 +1,221 @@
+From cb28bc11ad096ba9ce92cdd28b52b47c78570070 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:27:46 -0800
+Subject: [PATCH 15/26] mips: XBurst1 tuning for scalar media loops
+
+Subword conditional moves (removes the per-pixel clamp branch), a speed
+surcharge on SImode additions so IVOPTS keeps pointer induction variables,
+and no branch-likely when tuning for XBurst1.  All gated on the xburst tune.
+
+Based on changes by Cees-Bart Breunesse in github.com/ceesb/gcc 6eeb8b72aa48c1cc1243d57d37421783664047d1, 915a0734401f5a2f92d550aaf8444ba7a4f3d42c and 3a4c665c2d6448921d9cfcac83c1c63328c16da6
+---
+ gcc/config/mips/mips-cpus.def                 |  6 ++--
+ gcc/config/mips/mips.cc                       |  7 ++++-
+ gcc/config/mips/mips.md                       | 31 +++++++++++++++++++
+ gcc/testsuite/g++.target/mips/xburst-ivopts.C | 13 ++++++++
+ .../g++.target/mips/xburst-subword-movcc.C    | 17 ++++++++++
+ .../gcc.target/mips/xburst-branch-policy.c    | 20 ++++++++++++
+ gcc/testsuite/gcc.target/mips/xburst-ivopts.c | 16 ++++++++++
+ .../gcc.target/mips/xburst-subword-movcc.c    | 19 ++++++++++++
+ 8 files changed, 126 insertions(+), 3 deletions(-)
+ create mode 100644 gcc/testsuite/g++.target/mips/xburst-ivopts.C
+ create mode 100644 gcc/testsuite/g++.target/mips/xburst-subword-movcc.C
+ create mode 100644 gcc/testsuite/gcc.target/mips/xburst-branch-policy.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/xburst-ivopts.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/xburst-subword-movcc.c
+
+diff --git a/gcc/config/mips/mips-cpus.def b/gcc/config/mips/mips-cpus.def
+index 7aa57b6e7..457a41351 100644
+--- a/gcc/config/mips/mips-cpus.def
++++ b/gcc/config/mips/mips-cpus.def
+@@ -113,8 +113,10 @@ MIPS_CPU ("4ksd", PROCESSOR_4KC, MIPS_ISA_MIPS32R2, 0)
+ /* Ingenic XBurst1.  Keep the ISA and tuning choices independent: selecting
+    this processor does not enable the MXU2 ASE.  "xburst" matches the name
+    accepted by the Ingenic GCC 5 toolchain; "xburst1" is the explicit alias.  */
+-MIPS_CPU ("xburst", PROCESSOR_XBURST1, MIPS_ISA_MIPS32R2, 0)
+-MIPS_CPU ("xburst1", PROCESSOR_XBURST1, MIPS_ISA_MIPS32R2, 0)
++MIPS_CPU ("xburst", PROCESSOR_XBURST1, MIPS_ISA_MIPS32R2,
++	  PTF_AVOID_BRANCHLIKELY_SPEED)
++MIPS_CPU ("xburst1", PROCESSOR_XBURST1, MIPS_ISA_MIPS32R2,
++	  PTF_AVOID_BRANCHLIKELY_SPEED)
+ 
+ MIPS_CPU ("24kc", PROCESSOR_24KC, MIPS_ISA_MIPS32R2, 0)
+ MIPS_CPU ("24kf2_1", PROCESSOR_24KF2_1, MIPS_ISA_MIPS32R2, 0)
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index 3a4b0a1f1..661e984cb 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -4651,7 +4651,12 @@ mips_rtx_costs (rtx x, machine_mode mode, int outer_code,
+       /* Double-word operations require three single-word operations and
+ 	 an SLTU.  The MIPS16 version then needs to move the result of
+ 	 the SLTU from $24 to a MIPS16 register.  */
+-      *total = mips_binary_cost (x, COSTS_N_INSNS (1),
++      /* On the single-issue XBurst1, integer additions in a dependency
++	 chain are measurably more expensive than an isolated one-cycle ALU
++	 operation.  The small speed-only surcharge also lets IVOPTS account
++	 for the extra address ADDUs retained by an index-based memory loop.  */
++      cost = COSTS_N_INSNS (1) + (speed && TUNE_XBURST1 ? 1 : 0);
++      *total = mips_binary_cost (x, cost,
+ 				 COSTS_N_INSNS (TARGET_MIPS16 ? 5 : 4),
+ 				 speed);
+       return true;
+diff --git a/gcc/config/mips/mips.md b/gcc/config/mips/mips.md
+index 5638fcf03..b9cfe2e44 100644
+--- a/gcc/config/mips/mips.md
++++ b/gcc/config/mips/mips.md
+@@ -7629,6 +7629,37 @@
+ 
+ ;; These are the main define_expand's used to make conditional moves.
+ 
++;; MIPS conditional moves operate on full GPRs, but QImode and HImode values
++;; live in GPRs too.  Promote subword values before the conditional move and
++;; retain the low part afterwards.  This lets if-conversion remove branches
++;; from byte and halfword clamps without inventing a nonexistent subword
++;; instruction.
++(define_expand "mov<SHORT:mode>cc"
++  [(set (match_operand:SHORT 0 "register_operand")
++	(if_then_else:SHORT (match_operand 1 "comparison_operator")
++			    (match_operand:SHORT 2 "general_operand")
++			    (match_operand:SHORT 3 "general_operand")))]
++  "TUNE_XBURST1 && (ISA_HAS_CONDMOVE || ISA_HAS_SEL)"
++{
++  rtx promoted[4];
++
++  if (!INTEGRAL_MODE_P (GET_MODE (XEXP (operands[1], 0))))
++    FAIL;
++
++  promoted[0] = gen_reg_rtx (SImode);
++  promoted[1] = operands[1];
++  promoted[2] = convert_modes (SImode, <SHORT:MODE>mode, operands[2], true);
++  promoted[3] = convert_modes (SImode, <SHORT:MODE>mode, operands[3], true);
++  if (!reg_or_0_operand (promoted[2], SImode))
++    promoted[2] = force_reg (SImode, promoted[2]);
++  if (!reg_or_0_operand (promoted[3], SImode))
++    promoted[3] = force_reg (SImode, promoted[3]);
++
++  mips_expand_conditional_move (promoted);
++  emit_move_insn (operands[0], gen_lowpart (<SHORT:MODE>mode, promoted[0]));
++  DONE;
++})
++
+ (define_expand "mov<mode>cc"
+   [(set (match_dup 4) (match_operand 1 "comparison_operator"))
+    (set (match_operand:GPR 0 "register_operand")
+diff --git a/gcc/testsuite/g++.target/mips/xburst-ivopts.C b/gcc/testsuite/g++.target/mips/xburst-ivopts.C
+new file mode 100644
+index 000000000..7aadacdf8
+--- /dev/null
++++ b/gcc/testsuite/g++.target/mips/xburst-ivopts.C
+@@ -0,0 +1,13 @@
++/* { dg-do compile } */
++/* { dg-options "-O2 -mno-mxu2 -march=mips32r2 -mtune=xburst -mabi=32" } */
++
++void
++add_bytes (unsigned char *__restrict output,
++	   const unsigned char *__restrict left,
++	   const unsigned char *__restrict right, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    output[i] = left[i] + right[i];
++}
++
++/* { dg-final { scan-assembler-times "addiu\t" 3 } } */
+diff --git a/gcc/testsuite/g++.target/mips/xburst-subword-movcc.C b/gcc/testsuite/g++.target/mips/xburst-subword-movcc.C
+new file mode 100644
+index 000000000..5d0becb4a
+--- /dev/null
++++ b/gcc/testsuite/g++.target/mips/xburst-subword-movcc.C
+@@ -0,0 +1,17 @@
++/* { dg-do compile } */
++/* { dg-options "-O2 -mno-mxu2 -march=mips32r2 -mtune=xburst -mabi=32" } */
++
++void
++narrow_clamp (unsigned char *__restrict output,
++	      const unsigned short *__restrict input, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    {
++      unsigned short value = input[i];
++      output[i] = value > 255 ? 255 : value;
++    }
++}
++
++/* { dg-final { scan-assembler "movz\t" } } */
++/* { dg-final { scan-assembler-not "beqz" } } */
++
+diff --git a/gcc/testsuite/gcc.target/mips/xburst-branch-policy.c b/gcc/testsuite/gcc.target/mips/xburst-branch-policy.c
+new file mode 100644
+index 000000000..30d2d6e63
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/xburst-branch-policy.c
+@@ -0,0 +1,20 @@
++/* { dg-do compile } */
++/* { dg-options "-march=mips32r2 -mtune=xburst -mno-abicalls" } */
++/* { dg-skip-if "requires the speed-oriented default" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++volatile unsigned char output[256];
++
++void
++store_if_set (const volatile unsigned char *flags,
++	      const volatile unsigned char *input)
++{
++  unsigned int i;
++
++  for (i = 0; i != 256; ++i)
++    if (__builtin_expect (flags[i] != 0, 0))
++      output[i] = input[i];
++}
++
++/* Physical T31 PMON evidence shows that ordinary branches are faster for
++   XBurst1.  An explicit -mbranch-likely can still override this default.  */
++/* { dg-final { scan-assembler-not "\\t(beql|bnel|blezl|bgtzl|bltzl|bgezl)\\t" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/xburst-ivopts.c b/gcc/testsuite/gcc.target/mips/xburst-ivopts.c
+new file mode 100644
+index 000000000..3985a4eae
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/xburst-ivopts.c
+@@ -0,0 +1,16 @@
++/* { dg-do compile } */
++/* { dg-options "-mno-mxu2 -march=mips32r2 -mtune=xburst -mabi=32" } */
++/* { dg-skip-if "requires -O2 IVOPTS behavior" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++add_bytes (unsigned char *__restrict output,
++	   const unsigned char *__restrict left,
++	   const unsigned char *__restrict right, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    output[i] = left[i] + right[i];
++}
++
++/* XBurst1 should use three independently incremented pointers instead of an
++   index IV that requires three address ADDUs plus its own increment.  */
++/* { dg-final { scan-assembler-times "addiu\t" 3 } } */
+diff --git a/gcc/testsuite/gcc.target/mips/xburst-subword-movcc.c b/gcc/testsuite/gcc.target/mips/xburst-subword-movcc.c
+new file mode 100644
+index 000000000..d3d32a6e8
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/xburst-subword-movcc.c
+@@ -0,0 +1,19 @@
++/* { dg-do compile } */
++/* { dg-options "-mno-mxu2 -march=mips32r2 -mtune=xburst -mabi=32" } */
++/* { dg-skip-if "requires -O2 if-conversion" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++narrow_clamp (unsigned char *__restrict output,
++	      const unsigned short *__restrict input, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    {
++      unsigned short value = input[i];
++      output[i] = value > 255 ? 255 : value;
++    }
++}
++
++/* The subword conditional-move expander must remove the per-pixel clamp
++   branch.  The remaining BNE is the loop backedge.  */
++/* { dg-final { scan-assembler "movz\t" } } */
++/* { dg-final { scan-assembler-not "beqz" } } */
+-- 
+2.47.3
+

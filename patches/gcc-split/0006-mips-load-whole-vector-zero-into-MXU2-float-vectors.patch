@@ -1,0 +1,37 @@
+From f79548ab76e165ccc1f5b3c7195f33259a8add63 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 11:06:28 -0800
+Subject: [PATCH 6/26] mips: load whole-vector zero into MXU2 float vectors
+
+mips_output_move only matched CONST_INT constants for li.*, so the
+CONST_DOUBLE zero of V4SF/V2DF fell through to the scalar zero move and
+emitted insfcpuw $vrN[0],$0: one lane written, the others undefined.
+Handle CONST0_RTX of any MXU2 mode explicitly.
+
+Same fix as ceesb/gcc 4f78d36f5c (GPL), adapted.
+---
+ gcc/config/mips/mips.cc | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+index c816cd199..505e74d7b 100644
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -5556,6 +5556,14 @@ mips_output_move (rtx dest, rtx src)
+       return "li%v0\t%w0,%E1";
+     }
+ 
++  /* A whole-vector zero.  The generic zero move below would emit INSFCPUW,
++     which sets one lane only; CONST_DOUBLE zeros (V4SF, V2DF) miss the
++     CONST_INT case above.  */
++  if (mxu2_p
++      && dest_code == REG && MXU2_REG_P (REGNO (dest))
++      && src == CONST0_RTX (mode))
++    return "li%v0\t%w0,0";
++
+   if ((src_code == REG && GP_REG_P (REGNO (src)))
+       || (!TARGET_MIPS16 && src == CONST0_RTX (mode)))
+     {
+-- 
+2.47.3
+

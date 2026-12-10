@@ -49,10 +49,10 @@ index 01ff92256..1c130b282 100644
  VECTOR_MODES (UFRACT, 4);	/* V4UQQ V2UHQ */
  VECTOR_MODES (ACCUM, 4);	/*       V2HA */
 diff --git a/gcc/config/mips/mips.h b/gcc/config/mips/mips.h
-index 6de341fb4..8ce7da397 100644
+index f19aa2621..cc4554e1d 100644
 --- a/gcc/config/mips/mips.h
 +++ b/gcc/config/mips/mips.h
-@@ -527,6 +527,18 @@ struct mips_cpu_info {
+@@ -528,6 +528,18 @@ struct mips_cpu_info {
  	  builtin_define ("__mips_mxu2_width=128");		\
  	}							\
  									\
@@ -71,7 +71,7 @@ index 6de341fb4..8ce7da397 100644
        MIPS_CPP_SET_PROCESSOR ("_MIPS_ARCH", mips_arch_info);		\
        MIPS_CPP_SET_PROCESSOR ("_MIPS_TUNE", mips_tune_info);		\
  									\
-@@ -1342,6 +1354,10 @@ struct mips_cpu_info {
+@@ -1343,6 +1355,10 @@ struct mips_cpu_info {
  
  #define ISA_HAS_MXU2		(TARGET_MXU2 && !TARGET_MIPS16)
  
@@ -82,7 +82,7 @@ index 6de341fb4..8ce7da397 100644
  /* The MIPS16e V2 instructions are available.  */
  #define ISA_HAS_MIPS16E2       (TARGET_MIPS16 && TARGET_MIPS16E2 \
  				&& !TARGET_64BIT)
-@@ -1494,6 +1510,8 @@ struct mips_cpu_info {
+@@ -1495,6 +1511,8 @@ struct mips_cpu_info {
  %{mginv} %{mno-ginv} \
  %{mmsa} %{mno-msa} \
  %{mmxu2} %{mno-mxu2} \
@@ -91,7 +91,7 @@ index 6de341fb4..8ce7da397 100644
  %{mloongson-mmi} %{mno-loongson-mmi} \
  %{mloongson-ext} %{mno-loongson-ext} \
  %{mloongson-ext2} %{mno-loongson-ext2} \
-@@ -1741,6 +1759,7 @@ FP_ASM_SPEC "\
+@@ -1742,6 +1760,7 @@ FP_ASM_SPEC "\
     BITS_PER_MSA_REG.  */
  #define BIGGEST_ALIGNMENT \
    ((ISA_HAS_MSA || ISA_HAS_MXU2) ? BITS_PER_MSA_REG \
@@ -99,7 +99,7 @@ index 6de341fb4..8ce7da397 100644
     : MIPS_LONG_DOUBLE_TYPE_SIZE)
  
  /* All accesses must be aligned.  */
-@@ -1850,9 +1869,11 @@ FP_ASM_SPEC "\
+@@ -1851,9 +1870,11 @@ FP_ASM_SPEC "\
  	- CPRESTORE_SLOT_REGNUM
     - 2 dummy entries that were used at various times in the past.
     - 6 DSP accumulator registers (3 hi-lo pairs) for MIPS DSP ASE
@@ -113,7 +113,7 @@ index 6de341fb4..8ce7da397 100644
  
  /* By default, fix the kernel registers ($26 and $27), the global
     pointer ($28) and the stack pointer ($29).  This can change
-@@ -1881,7 +1902,11 @@ FP_ASM_SPEC "\
+@@ -1882,7 +1903,11 @@ FP_ASM_SPEC "\
    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,			\
    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,			\
    /* 6 DSP accumulator registers & 6 control registers */		\
@@ -126,7 +126,7 @@ index 6de341fb4..8ce7da397 100644
  }
  
  
-@@ -1915,7 +1940,11 @@ FP_ASM_SPEC "\
+@@ -1916,7 +1941,11 @@ FP_ASM_SPEC "\
    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,			\
    /* 6 DSP accumulator registers & 6 control registers */		\
@@ -139,7 +139,7 @@ index 6de341fb4..8ce7da397 100644
  }
  
  /* Internal macros to classify a register number as to whether it's a
-@@ -1945,6 +1974,10 @@ FP_ASM_SPEC "\
+@@ -1946,6 +1975,10 @@ FP_ASM_SPEC "\
  #define MXU2_REG_LAST  COP2_REG_LAST
  #define MXU2_REG_NUM   COP2_REG_NUM
  
@@ -150,7 +150,7 @@ index 6de341fb4..8ce7da397 100644
  /* The DWARF 2 CFA column which tracks the return address from a
     signal handler context.  This means that to maintain backwards
     compatibility, no hard register can be assigned this column if it
-@@ -1973,6 +2006,14 @@ FP_ASM_SPEC "\
+@@ -1974,6 +2007,14 @@ FP_ASM_SPEC "\
  #define COP3_REG_LAST 175
  #define COP3_REG_NUM (COP3_REG_LAST - COP3_REG_FIRST + 1)
  
@@ -165,7 +165,7 @@ index 6de341fb4..8ce7da397 100644
  /* These definitions assume that COP0, 2 and 3 are numbered consecutively.  */
  #define ALL_COP_REG_FIRST COP0_REG_FIRST
  #define ALL_COP_REG_LAST COP3_REG_LAST
-@@ -2037,10 +2078,19 @@ FP_ASM_SPEC "\
+@@ -2038,10 +2079,19 @@ FP_ASM_SPEC "\
    ((unsigned int) ((int) (REGNO) - MSA_REG_FIRST) < MSA_REG_NUM)
  #define MXU2_REG_P(REGNO) \
    ((unsigned int) ((int) (REGNO) - MXU2_REG_FIRST) < MXU2_REG_NUM)
@@ -185,7 +185,7 @@ index 6de341fb4..8ce7da397 100644
  
  /* True if X is (const (unspec [(const_int 0)] UNSPEC_GP)).  This is used
     to initialize the mips16 gp pseudo register.  */
-@@ -2181,6 +2231,8 @@ enum reg_class
+@@ -2182,6 +2232,8 @@ enum reg_class
    COP3_REGS,
    ST_REGS,			/* status registers (fp status) */
    DSP_ACC_REGS,			/* DSP accumulator registers */
@@ -194,7 +194,7 @@ index 6de341fb4..8ce7da397 100644
    ACC_REGS,			/* Hi/Lo and DSP accumulator registers */
    FRAME_REGS,			/* $arg and $frame */
    GR_AND_MD0_REGS,		/* union classes */
-@@ -2222,6 +2274,8 @@ enum reg_class
+@@ -2223,6 +2275,8 @@ enum reg_class
    "COP3_REGS",								\
    "ST_REGS",								\
    "DSP_ACC_REGS",							\
@@ -203,7 +203,7 @@ index 6de341fb4..8ce7da397 100644
    "ACC_REGS",								\
    "FRAME_REGS",								\
    "GR_AND_MD0_REGS",							\
-@@ -2244,33 +2298,35 @@ enum reg_class
+@@ -2245,33 +2299,35 @@ enum reg_class
  
  #define REG_CLASS_CONTENTS						                                \
  {									                                \
@@ -266,7 +266,7 @@ index 6de341fb4..8ce7da397 100644
  }
  
  
-@@ -2338,7 +2394,9 @@ enum reg_class
+@@ -2339,7 +2395,9 @@ enum reg_class
    128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,	\
    144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,	\
    160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,	\
@@ -277,7 +277,7 @@ index 6de341fb4..8ce7da397 100644
  }
  
  /* True if VALUE is an unsigned 6-bit number.  */
-@@ -2486,7 +2544,8 @@ enum reg_class
+@@ -2487,7 +2545,8 @@ enum reg_class
     `crtl->outgoing_args_size'.  */
  #define OUTGOING_REG_PARM_STACK_SPACE(FNTYPE) 1
  
@@ -287,7 +287,7 @@ index 6de341fb4..8ce7da397 100644
  
  /* Symbolic macros for the registers used to return integer and floating
     point values.  */
-@@ -2494,6 +2553,9 @@ enum reg_class
+@@ -2495,6 +2554,9 @@ enum reg_class
  #define GP_RETURN (GP_REG_FIRST + 2)
  #define FP_RETURN ((TARGET_SOFT_FLOAT) ? GP_RETURN : (FP_REG_FIRST + 0))
  
@@ -297,7 +297,7 @@ index 6de341fb4..8ce7da397 100644
  #define MAX_ARGS_IN_REGISTERS (TARGET_OLDABI ? 4 : 8)
  
  /* Symbolic macros for the first/last argument registers.  */
-@@ -2503,6 +2565,9 @@ enum reg_class
+@@ -2504,6 +2566,9 @@ enum reg_class
  #define FP_ARG_FIRST (FP_REG_FIRST + 12)
  #define FP_ARG_LAST  (FP_ARG_FIRST + MAX_ARGS_IN_REGISTERS - 1)
  
@@ -307,7 +307,7 @@ index 6de341fb4..8ce7da397 100644
  /* True if MODE is vector and supported in a MSA vector register.  */
  #define MSA_SUPPORTED_MODE_P(MODE)			\
    (ISA_HAS_MSA						\
-@@ -2516,6 +2581,24 @@ enum reg_class
+@@ -2517,6 +2582,24 @@ enum reg_class
     && (GET_MODE_CLASS (MODE) == MODE_VECTOR_INT		\
         || GET_MODE_CLASS (MODE) == MODE_VECTOR_FLOAT))
  
@@ -332,7 +332,7 @@ index 6de341fb4..8ce7da397 100644
  /* Temporary register that is used when restoring $gp after a call.  $4 and $5
     are used for returning complex double values in soft-float code, so $6 is the
     first suitable candidate for TARGET_MIPS16.  For !TARGET_MIPS16 we can use
-@@ -2577,6 +2660,9 @@ typedef struct mips_args {
+@@ -2578,6 +2661,9 @@ typedef struct mips_args {
    /* For EABI, the number of floating-point registers used so far.  */
    unsigned int num_fprs;
  
@@ -342,7 +342,7 @@ index 6de341fb4..8ce7da397 100644
    /* The number of words passed on the stack.  */
    unsigned int stack_words;
  
-@@ -2595,6 +2681,9 @@ typedef struct mips_args {
+@@ -2596,6 +2682,9 @@ typedef struct mips_args {
  
    /* True if the function has a prototype.  */
    int prototype;
@@ -352,7 +352,7 @@ index 6de341fb4..8ce7da397 100644
  } CUMULATIVE_ARGS;
  
  /* Initialize a variable CUM of type CUMULATIVE_ARGS
-@@ -2859,7 +2948,10 @@ typedef struct mips_args {
+@@ -2860,7 +2949,10 @@ typedef struct mips_args {
    "$c3r16","$c3r17","$c3r18","$c3r19","$c3r20","$c3r21","$c3r22","$c3r23", \
    "$c3r24","$c3r25","$c3r26","$c3r27","$c3r28","$c3r29","$c3r30","$c3r31", \
    "$ac1hi","$ac1lo","$ac2hi","$ac2lo","$ac3hi","$ac3lo","$dsp_po","$dsp_sc", \
@@ -364,7 +364,7 @@ index 6de341fb4..8ce7da397 100644
  
  /* List the "software" names for each register.  Also list the numerical
     names for $fp and $sp.  */
-@@ -3332,6 +3424,10 @@ struct GTY(())  mips_frame_info {
+@@ -3333,6 +3425,10 @@ struct GTY(())  mips_frame_info {
    /* Likewise doubleword accumulator X ($acX).  */
    unsigned int acc_mask;
  
@@ -375,7 +375,7 @@ index 6de341fb4..8ce7da397 100644
    /* The number of GPRs, FPRs, doubleword accumulators and COP0
       registers saved.  */
    unsigned int num_gp;
-@@ -3339,6 +3435,10 @@ struct GTY(())  mips_frame_info {
+@@ -3340,6 +3436,10 @@ struct GTY(())  mips_frame_info {
    unsigned int num_acc;
    unsigned int num_cop0_regs;
  
@@ -386,7 +386,7 @@ index 6de341fb4..8ce7da397 100644
    /* The offset of the topmost GPR, FPR, accumulator and COP0-register
       save slots from the top of the frame, or zero if no such slots are
       needed.  */
-@@ -3347,11 +3447,18 @@ struct GTY(())  mips_frame_info {
+@@ -3348,11 +3448,18 @@ struct GTY(())  mips_frame_info {
    HOST_WIDE_INT acc_save_offset;
    HOST_WIDE_INT cop0_save_offset;
  
@@ -405,7 +405,7 @@ index 6de341fb4..8ce7da397 100644
  
    /* Similar, but the value passed to _mcount.  */
    HOST_WIDE_INT ra_fp_offset;
-@@ -3418,6 +3525,10 @@ struct GTY(())  machine_function {
+@@ -3419,6 +3526,10 @@ struct GTY(())  machine_function {
       .set nomacro.  */
    bool all_noreorder_p;
  
@@ -416,7 +416,7 @@ index 6de341fb4..8ce7da397 100644
    /* True if the function has "inflexible" and "flexible" references
       to the global pointer.  See mips_cfun_has_inflexible_gp_ref_p
       and mips_cfun_has_flexible_gp_ref_p for details.  */
-@@ -3538,3 +3649,7 @@ struct GTY(())  machine_function {
+@@ -3539,3 +3650,7 @@ struct GTY(())  machine_function {
     && !TARGET_MICROMIPS && !TARGET_FIX_24K)
  
  #define NEED_INDICATE_EXEC_STACK 0

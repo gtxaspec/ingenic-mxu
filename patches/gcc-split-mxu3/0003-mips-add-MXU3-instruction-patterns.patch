@@ -5876,10 +5876,10 @@ index 000000000..e4e09256a
 +  DONE;
 +})
 diff --git a/gcc/config/mips/mips.md b/gcc/config/mips/mips.md
-index e5b6e9ee2..bd0a0a4db 100644
+index 4b943684b..0e4b94989 100644
 --- a/gcc/config/mips/mips.md
 +++ b/gcc/config/mips/mips.md
-@@ -947,12 +947,15 @@
+@@ -953,12 +953,15 @@
  ;; floating-point mode or vector mode.
  (define_mode_attr UNITMODE [(SF "SF") (DF "DF") (V2SF "SF") (V4SF "SF")
  			    (V16QI "QI") (V8HI "HI") (V4SI "SI") (V2DI "DI")
@@ -5897,7 +5897,7 @@ index e5b6e9ee2..bd0a0a4db 100644
  
  ;; This attribute gives the integer mode that has the same size as a
  ;; fixed-point mode.
-@@ -1185,6 +1188,7 @@
+@@ -1191,6 +1194,7 @@
    (eq_attr "type" "ghost")
    "nothing")
  
@@ -5905,7 +5905,7 @@ index e5b6e9ee2..bd0a0a4db 100644
  (include "i6400.md")
  (include "p5600.md")
  (include "m5100.md")
-@@ -8171,6 +8175,8 @@
+@@ -8212,6 +8216,8 @@
  
  (include "mips-mxu2.md")
  

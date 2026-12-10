@@ -1,0 +1,30 @@
+From f5e68de942bc14ea1e1ff71739a0a2cb59257c61 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 15:55:48 -0800
+Subject: [PATCH 20/26] mips: fix ICE broadcasting a byte or halfword to an
+ MXU2 vector
+
+vec_duplicate<mode> took an SImode operand for V16QI and V8HI, so the
+expander (which passes the element mode) failed its predicate:
+(v8hi){x,x,x,x,x,x,x,x} with short x aborted in expand_insn.  mfcpu
+only reads the low element, so the QI/HI register is fine as is.
+---
+ gcc/config/mips/mips-mxu2.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index d60155915..c79c34a4c 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -1769,7 +1769,7 @@
+ (define_insn "vec_duplicate<mode>"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+ 	(vec_duplicate:IMXU2
+-	  (match_operand:<REGOR0> 1 "reg_or_0_operand" "dJ")))]
++	  (match_operand:<UNITMODE> 1 "reg_or_0_operand" "dJ")))]
+   "ISA_HAS_MXU2"
+   "mfcpu<mxu2fmt2>\t%w0,%z1"
+   [(set_attr "lat_type" "lat3")])
+-- 
+2.47.3
+

@@ -1,0 +1,322 @@
+From 39bba1fda3a565b9756e356ecd8a21604ddd6441 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 16:15:40 -0800
+Subject: [PATCH 24/26] testsuite: add MXU2 target tests
+
+Option macros, builtin diagnostics, -mno-mxu2, autovectorization of byte,
+halfword, word and float adds, the soft-float FPU bridge, and the
+invariant-addend vector copy.
+
+Based on changes by Cees-Bart Breunesse in github.com/ceesb/gcc 1ea08f56e1f9e096a853e7808d671f2bf82580b3 and fcb07d587b8a95231710d1a9dbf442fee4e63d7e
+---
+ .../g++.target/mips/mxu2-diagnostics.C        | 17 +++++++
+ gcc/testsuite/g++.target/mips/mxu2-disabled.C | 11 +++++
+ gcc/testsuite/g++.target/mips/mxu2-option.C   | 18 ++++++++
+ gcc/testsuite/gcc.target/mips/mips.exp        |  1 +
+ .../gcc.target/mips/mxu2-autovec-stride.c     | 14 ++++++
+ gcc/testsuite/gcc.target/mips/mxu2-autovec.c  | 44 +++++++++++++++++++
+ .../gcc.target/mips/mxu2-diagnostics.c        | 23 ++++++++++
+ gcc/testsuite/gcc.target/mips/mxu2-disabled.c | 13 ++++++
+ .../gcc.target/mips/mxu2-madd-invariant.c     | 21 +++++++++
+ gcc/testsuite/gcc.target/mips/mxu2-option.c   | 22 ++++++++++
+ .../gcc.target/mips/mxu2-soft-fpu-bridge.c    | 30 +++++++++++++
+ 11 files changed, 214 insertions(+)
+ create mode 100644 gcc/testsuite/g++.target/mips/mxu2-diagnostics.C
+ create mode 100644 gcc/testsuite/g++.target/mips/mxu2-disabled.C
+ create mode 100644 gcc/testsuite/g++.target/mips/mxu2-option.C
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-autovec-stride.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-autovec.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-diagnostics.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-disabled.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-madd-invariant.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-option.c
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-soft-fpu-bridge.c
+
+diff --git a/gcc/testsuite/g++.target/mips/mxu2-diagnostics.C b/gcc/testsuite/g++.target/mips/mxu2-diagnostics.C
+new file mode 100644
+index 000000000..20d52e900
+--- /dev/null
++++ b/gcc/testsuite/g++.target/mips/mxu2-diagnostics.C
+@@ -0,0 +1,17 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2" } */
++/* { dg-skip-if "front-end diagnostic test" { *-*-* } { "-flto*" } { "" } } */
++
++#include <mxu2.h>
++
++int
++bad_lane(v16i8 value)
++{
++  return _mx128_mtcpus_b(value, 16); /* { dg-error "invalid argument to built-in function" } */
++}
++
++v16i8
++bad_shift(v16i8 value)
++{
++  return _mx128_slli_b(value, 8); /* { dg-error "constant in range 0 to 7" } */
++}
+diff --git a/gcc/testsuite/g++.target/mips/mxu2-disabled.C b/gcc/testsuite/g++.target/mips/mxu2-disabled.C
+new file mode 100644
+index 000000000..b93edb497
+--- /dev/null
++++ b/gcc/testsuite/g++.target/mips/mxu2-disabled.C
+@@ -0,0 +1,11 @@
++/* { dg-do compile } */
++/* { dg-options "-mno-mxu2" } */
++/* { dg-skip-if "front-end diagnostic test" { *-*-* } { "-flto*" } { "" } } */
++
++typedef signed char local_v16i8 __attribute__((vector_size(16)));
++
++local_v16i8
++disabled_builtin(local_v16i8 left, local_v16i8 right)
++{
++  return __builtin_mxu2_add_b(left, right); /* { dg-error "was not declared in this scope" } */
++}
+diff --git a/gcc/testsuite/g++.target/mips/mxu2-option.C b/gcc/testsuite/g++.target/mips/mxu2-option.C
+new file mode 100644
+index 000000000..7f6f23f8e
+--- /dev/null
++++ b/gcc/testsuite/g++.target/mips/mxu2-option.C
+@@ -0,0 +1,18 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mtune=mips32r2 -mabi=32 -msoft-float" } */
++/* { dg-skip-if "requires the documented -O2 vectorization gate" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++#include <mxu2.h>
++
++#ifndef __mips_mxu2
++#error __mips_mxu2 must be defined by -mmxu2
++#endif
++
++v16i8
++add_vectors(v16i8 left, v16i8 right)
++{
++  return left + right;
++}
++
++/* { dg-final { scan-assembler "addb\\t\\\$vr" } } */
++/* { dg-final { scan-assembler-not "\\\$vr31" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mips.exp b/gcc/testsuite/gcc.target/mips/mips.exp
+index 9492b1dca..1bcf94434 100644
+--- a/gcc/testsuite/gcc.target/mips/mips.exp
++++ b/gcc/testsuite/gcc.target/mips/mips.exp
+@@ -303,6 +303,7 @@ foreach option {
+     loongson-ext
+     loongson-ext2
+     mips16e2
++    mxu2
+ } {
+     lappend mips_option_groups $option "-m(no-|)$option"
+ }
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-autovec-stride.c b/gcc/testsuite/gcc.target/mips/mxu2-autovec-stride.c
+new file mode 100644
+index 000000000..de8ac8871
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-autovec-stride.c
+@@ -0,0 +1,14 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32 -fdump-tree-vect-details" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++/* Stride-3 loads need shuffles; at unit cost the loop vectorized and ran
++   at half the scalar speed on a T31X.  */
++void
++stride (float *__restrict out, const float *__restrict in, int n)
++{
++  for (int i = 0; i < n; i++)
++    out[i] = in[3 * i] + in[3 * i + 1];
++}
++
++/* { dg-final { scan-tree-dump-not "loop vectorized" "vect" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-autovec.c b/gcc/testsuite/gcc.target/mips/mxu2-autovec.c
+new file mode 100644
+index 000000000..ebdd35fc9
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-autovec.c
+@@ -0,0 +1,44 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mtune=mips32r2 -mabi=32 -msoft-float -fdump-tree-vect-details" } */
++/* { dg-skip-if "requires the documented -O2 vectorization gate" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++add_bytes(unsigned char *__restrict output,
++          const unsigned char *__restrict left,
++          const unsigned char *__restrict right, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    output[i] = left[i] + right[i];
++}
++
++void
++add_halves(unsigned short *__restrict output,
++           const unsigned short *__restrict left,
++           const unsigned short *__restrict right, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    output[i] = left[i] + right[i];
++}
++
++void
++add_words(unsigned int *__restrict output,
++          const unsigned int *__restrict left,
++          const unsigned int *__restrict right, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    output[i] = left[i] + right[i];
++}
++
++void
++add_floats(float *__restrict output, const float *__restrict left,
++           const float *__restrict right, unsigned long count)
++{
++  for (unsigned long i = 0; i < count; ++i)
++    output[i] = left[i] + right[i];
++}
++
++/* { dg-final { scan-tree-dump-times "loop vectorized using 16 byte vectors" 4 "vect" } } */
++/* { dg-final { scan-assembler "addb\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "addh\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "addw\\t\\\$vr" } } */
++/* { dg-final { scan-assembler "faddw\\t\\\$vr" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-diagnostics.c b/gcc/testsuite/gcc.target/mips/mxu2-diagnostics.c
+new file mode 100644
+index 000000000..703b14cf8
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-diagnostics.c
+@@ -0,0 +1,23 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2" } */
++/* { dg-skip-if "front-end diagnostic test" { *-*-* } { "-flto*" } { "" } } */
++
++#include <mxu2.h>
++
++int
++bad_lane(v16i8 value)
++{
++  return _mx128_mtcpus_b(value, 16); /* { dg-error "invalid argument to built-in function" } */
++}
++
++v16i8
++nonconstant_lane(v16i8 value, int lane, int scalar)
++{
++  return _mx128_insfcpu_b(value, lane, scalar); /* { dg-error "invalid argument to built-in function" } */
++}
++
++v16i8
++bad_shift(v16i8 value)
++{
++  return _mx128_slli_b(value, 8); /* { dg-error "constant in range 0 to 7" } */
++}
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-disabled.c b/gcc/testsuite/gcc.target/mips/mxu2-disabled.c
+new file mode 100644
+index 000000000..1be5d9126
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-disabled.c
+@@ -0,0 +1,13 @@
++/* { dg-do compile } */
++/* { dg-options "-mno-mxu2" } */
++/* { dg-additional-options "-Werror=implicit-function-declaration" } */
++/* { dg-skip-if "front-end diagnostic test" { *-*-* } { "-flto*" } { "" } } */
++
++typedef signed char local_v16i8 __attribute__((vector_size(16)));
++
++local_v16i8
++disabled_builtin(local_v16i8 left, local_v16i8 right)
++{
++  return __builtin_mxu2_add_b(left, right); /* { dg-error "implicit declaration" } */
++  /* { dg-error "incompatible types when returning" "" { target *-*-* } .-1 } */
++}
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-madd-invariant.c b/gcc/testsuite/gcc.target/mips/mxu2-madd-invariant.c
+new file mode 100644
+index 000000000..21fb8ca09
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-madd-invariant.c
+@@ -0,0 +1,21 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32 -msoft-float" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++void
++add_product (unsigned short *__restrict output,
++             const unsigned short *__restrict left,
++             const unsigned short *__restrict right,
++             unsigned int count)
++{
++  unsigned int index;
++  for (index = 0; index < count; ++index)
++    output[index] = left[index] * right[index] + 257u;
++}
++
++/* The destructive MADDH needs one native vector-register copy for its
++   invariant addend, not a copy through four scalar GPRs.  */
++/* { dg-final { scan-assembler "maddh" } } */
++/* { dg-final { scan-assembler "orv" } } */
++/* { dg-final { scan-assembler-not "mtcpusw" } } */
++/* { dg-final { scan-assembler-not "insfcpuw" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-option.c b/gcc/testsuite/gcc.target/mips/mxu2-option.c
+new file mode 100644
+index 000000000..4f062dcdd
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-option.c
+@@ -0,0 +1,22 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mtune=mips32r2 -mabi=32 -msoft-float" } */
++/* { dg-skip-if "requires the documented -O2 vectorization gate" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++#include <mxu2.h>
++
++#ifndef __mips_mxu2
++#error __mips_mxu2 must be defined by -mmxu2
++#endif
++
++#if __mips_mxu2_width != 128
++#error MXU2 vectors must be 128 bits wide
++#endif
++
++v16i8
++add_vectors(v16i8 left, v16i8 right)
++{
++  return _mx128_add_b(left, right);
++}
++
++/* { dg-final { scan-assembler "addb\\t\\\$vr" } } */
++/* { dg-final { scan-assembler-not "\\\$vr31" } } */
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-soft-fpu-bridge.c b/gcc/testsuite/gcc.target/mips/mxu2-soft-fpu-bridge.c
+new file mode 100644
+index 000000000..fd07d6b0e
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-soft-fpu-bridge.c
+@@ -0,0 +1,30 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32 -msoft-float" } */
++/* { dg-skip-if "assembly assertion is defined at -O2" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++#include <mxu2.h>
++
++v4f32
++broadcast_float(float value)
++{
++  return _mx128_mffpu_w(value);
++}
++
++float
++extract_float(v4f32 value)
++{
++  return _mx128_mtfpu_w(value, 2);
++}
++
++v2f64
++insert_double(v2f64 vector, double value)
++{
++  return _mx128_insffpu_d(vector, 1, value);
++}
++
++/* { dg-final { scan-assembler-times "\\.set\\thardfloat" 3 } } */
++/* { dg-final { scan-assembler "mffpuw" } } */
++/* { dg-final { scan-assembler "mtfpuw" } } */
++/* { dg-final { scan-assembler "insffpud" } } */
++/* { dg-final { scan-assembler "mtc1" } } */
++/* { dg-final { scan-assembler "mfc1" } } */
+-- 
+2.47.3
+

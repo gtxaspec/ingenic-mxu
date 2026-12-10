@@ -1,0 +1,516 @@
+From e433eef126b6ddf89f77065f90a08fbc53c538a8 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 16:00:02 -0800
+Subject: [PATCH 22/26] mips: model the XBurst1 MXU2 and FPU pipeline
+
+Reservations for the MXU2 execution units (latencies and issue rates from
+dependent-chain and 16-chain throughput probes on a T31X: vector ALU 4,
+multiply 6/6/8/11 at 1/1/2/4 cycles, FP add 10, FP mul 8 at 2, scalar
+add.s 10, mul.s 8, madd.s 16), for the shared MSA patterns by type as well
+as the mxu2_* patterns by lat_type, and for the scalar FPU.  Types that
+had no reservation in the generic MXU2 model (shifts, logic, permutes) now
+join the arithmetic one.
+
+Based on a change by Cees-Bart Breunesse in github.com/ceesb/gcc f27dce409c5268c3019d164035f095a27f21e029
+---
+ gcc/config/mips/mips-mxu2.md |  65 +++++++---
+ gcc/config/mips/xburst1.md   | 230 ++++++++++++++++++++++++++++++++---
+ 2 files changed, 264 insertions(+), 31 deletions(-)
+
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index c79c34a4c..6a93e883f 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -194,6 +194,15 @@
+ (define_mode_attr unitfmt [(V2DF "d") (V4SF "s")])
+ (define_mode_attr mxu2fmt_ivconv [(V2DF "l") (V4SF "w")])
+ 
++;; Physical T31 PMON measurements.  These are issue-to-dependent-issue
++;; latencies and reciprocal-throughput classes, not the older undocumented
++;; imported table's result-writeback estimates.
++(define_mode_attr mxu2_int_mult_latency
++  [(V16QI "lat6") (V8HI "lat6") (V4SI "lat8") (V2DI "lat11")])
++(define_mode_attr mxu2_int_mult_unit
++  [(V16QI "mxu2_eu_mult_bh") (V8HI "mxu2_eu_mult_bh")
++   (V4SI "mxu2_eu_mult_w") (V2DI "mxu2_eu_mult_d")])
++
+ 
+ ;; Builtin-only vector operation patterns for MXU2.  The standard-name
+ ;; optabs (add<mode>3, mul<mode>3, ...) are the MSA patterns in mips-msa.md,
+@@ -223,7 +232,9 @@
+ 		    (match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "mul<mxu2fmt>\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "mxu2_execunit" "<mxu2_int_mult_unit>")
++   (set_attr "lat_type" "<mxu2_int_mult_latency>")])
+ 
+ (define_insn "mxu2_div<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -263,7 +274,8 @@
+ 		   (match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "andv\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_ior<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -271,7 +283,8 @@
+ 		   (match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "orv\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_xor<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -279,14 +292,16 @@
+ 		   (match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "xorv\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_one_cmpl<mode>2"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+ 	(not:IMXU2 (match_operand:IMXU2 1 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "norv\t%w0,%w1,%w1"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_neg<mode>2"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -301,7 +316,8 @@
+ 		      (match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "sll<mxu2fmt>\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_vashr<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -309,7 +325,8 @@
+ 			(match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "sra<mxu2fmt>\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_vlshr<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -317,7 +334,8 @@
+ 			(match_operand:IMXU2 2 "register_operand" "q")))]
+   "ISA_HAS_MXU2"
+   "srl<mxu2fmt>\t%w0,%w1,%w2"
+-  [(set_attr "mode" "TI")])
++  [(set_attr "mode" "TI")
++   (set_attr "lat_type" "lat4")])
+ 
+ (define_insn "mxu2_smax<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -433,14 +451,18 @@
+ ;; lat_mult5 for float W 15 D 18
+ 
+ (define_attr "lat_type"
+-  "unknown, lat3, lat4, lat5, lat6, lat9, lat33,
++  "unknown, lat3, lat4, lat5, lat6, lat8, lat9, lat11, lat33,
+    lat_mult1, lat_mult2, lat_mult3, lat_mult4,
+    lat_mult5"
+  (const_string "unknown"))
+ 
+ (define_attr "mxu2_execunit"
+-  "unknown, mxu2_eu_mult, mxu2_eu_div"
+- (const_string "unknown"))
++  "unknown, mxu2_eu_alu, mxu2_eu_load_u, mxu2_eu_load_a,
++   mxu2_eu_store_u, mxu2_eu_store_a, mxu2_eu_mult,
++   mxu2_eu_mult_bh, mxu2_eu_mult_w, mxu2_eu_mult_d, mxu2_eu_div"
++ (if_then_else (eq_attr "lat_type" "lat3,lat4,lat5,lat6,lat8,lat9,lat11,lat33")
++               (const_string "mxu2_eu_alu")
++               (const_string "unknown")))
+ 
+ ;;
+ ;;Compare & Float point compare
+@@ -474,7 +496,10 @@
+        || reg_or_0_operand (operands[1], <MODE>mode))"
+ {  return mips_output_move (operands[0], operands[1]); }
+    [(set_attr "can_delay"    "yes,no,no,yes,yes")
+-   (set_attr "mode"     "TI")])
++   (set_attr "mode"     "TI")
++   (set_attr "lat_type" "lat4,lat3,unknown,unknown,unknown")
++   (set_attr "mxu2_execunit"
++	     "mxu2_eu_alu,mxu2_eu_load_u,mxu2_eu_store_u,unknown,unknown")])
+ 
+ (define_split
+   [(set (match_operand:MXU2 0 "nonimmediate_operand")
+@@ -1013,8 +1038,8 @@
+   "ISA_HAS_MXU2"
+   "madd<mxu2fmt>\t%w0,%w2,%w3"
+   [(set_attr "mode"     "TI")
+-   (set_attr "mxu2_execunit" "mxu2_eu_mult")
+-   (set_attr "lat_type" "lat_mult1")])
++   (set_attr "mxu2_execunit" "<mxu2_int_mult_unit>")
++   (set_attr "lat_type" "<mxu2_int_mult_latency>")])
+ 
+ (define_insn "mxu2_msub_<mxu2fmt>"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+@@ -1024,8 +1049,8 @@
+   "ISA_HAS_MXU2"
+   "msub<mxu2fmt>\t%w0,%w2,%w3"
+   [(set_attr "mode"     "TI")
+-   (set_attr "mxu2_execunit" "mxu2_eu_mult")
+-   (set_attr "lat_type" "lat_mult1")])
++   (set_attr "mxu2_execunit" "<mxu2_int_mult_unit>")
++   (set_attr "lat_type" "<mxu2_int_mult_latency>")])
+ 
+ ;; maxa,maxs,maxu,mina,mins,minu
+ (define_insn "mxu2_maxa_<mxu2fmt>"
+@@ -1858,6 +1883,7 @@
+   "ISA_HAS_MXU2"
+   "lu1qx\t%w0,%z2(%z1)"
+   [(set_attr "lat_type"	"lat5")
++  (set_attr "mxu2_execunit" "mxu2_eu_load_u")
+   (set_attr "move_type" "load")
+   (set_attr "mode" "TI")
+   (set_attr "can_delay" "no")]
+@@ -1884,6 +1910,7 @@
+   "ISA_HAS_MXU2"
+   "la1qx\t%w0,%z2(%z1)"
+   [(set_attr "lat_type"	"lat5")
++  (set_attr "mxu2_execunit" "mxu2_eu_load_u")
+   (set_attr "move_type" "load")
+   (set_attr "mode" "TI")])
+ 
+@@ -1895,6 +1922,7 @@
+   "ISA_HAS_MXU2"
+   "la1q\t%w0,%2(%z1)"
+   [(set_attr "lat_type"	"lat5")
++  (set_attr "mxu2_execunit" "mxu2_eu_load_a")
+   (set_attr "move_type" "load")
+   (set_attr "mode" "TI")])
+ 
+@@ -1908,6 +1936,7 @@
+   "ISA_HAS_MXU2"
+   "su1qx\t%w0,%z2(%z1)"
+   [(set_attr "lat_type" "unknown")
++   (set_attr "mxu2_execunit" "mxu2_eu_store_u")
+    (set_attr "mode" "TI")
+    (set_attr "can_delay" "no")]
+ )
+@@ -1933,6 +1962,7 @@
+   "ISA_HAS_MXU2"
+   "sa1qx\t%w0,%z2(%z1)"
+   [(set_attr "lat_type" "unknown")
++   (set_attr "mxu2_execunit" "mxu2_eu_store_a")
+    (set_attr "mode" "TI")])
+ 
+ (define_insn "mxu2_sa1q_<MXU2:mxu2fmt_f>"
+@@ -1943,6 +1973,7 @@
+   "ISA_HAS_MXU2"
+   "sa1q\t%w0,%2(%z1)"
+   [(set_attr "lat_type" "unknown")
++   (set_attr "mxu2_execunit" "mxu2_eu_store_a")
+    (set_attr "mode" "TI")])
+ 
+ ;; li
+@@ -1993,7 +2024,7 @@
+ (define_cpu_unit "mxu2_eu" "mxu2_pipe")
+ 
+ (define_insn_reservation "mxu2_simd_arith" 3
+-  (eq_attr "type" "simd_int_arith")
++  (eq_attr "type" "simd_int_arith,simd_logic,simd_bit,simd_shift,simd_permute,simd_shf")
+   "mxu2_eu")
+ 
+ (define_insn_reservation "mxu2_simd_load" 5
+diff --git a/gcc/config/mips/xburst1.md b/gcc/config/mips/xburst1.md
+index 88acfa6bd..87b2e5722 100644
+--- a/gcc/config/mips/xburst1.md
++++ b/gcc/config/mips/xburst1.md
+@@ -16,17 +16,21 @@
+ ;; Software Foundation; either version 3, or (at your option) any later
+ ;; version.
+ 
+-(define_automaton "xburst1_cpu,xburst1_mdu")
++(define_automaton "xburst1_cpu,xburst1_mdu,xburst1_mxu2")
+ 
+ (define_cpu_unit "xburst1_ixu" "xburst1_cpu")
+ (define_cpu_unit "xburst1_mdu" "xburst1_mdu")
++(define_cpu_unit "xburst1_mxu2_alu" "xburst1_mxu2")
++(define_cpu_unit "xburst1_mxu2_mem" "xburst1_mxu2")
++(define_cpu_unit "xburst1_mxu2_mul" "xburst1_mxu2")
+ 
+ ;; Physical T31 differentials show that two independent instructions are
+ ;; needed between a load and its consumer to avoid a load-use stall.  This
+ ;; also reproduces the schedule emitted by Ingenic GCC 5's -mtune=xburst.
+ (define_insn_reservation "xburst1_load" 3
+   (and (eq_attr "cpu" "xburst1")
+-       (eq_attr "type" "load"))
++       (and (eq_attr "type" "load,fpload,fpidxload")
++	    (eq_attr "mxu2_execunit" "unknown")))
+   "xburst1_ixu")
+ 
+ (define_insn_reservation "xburst1_prefetch" 1
+@@ -36,7 +40,8 @@
+ 
+ (define_insn_reservation "xburst1_store" 1
+   (and (eq_attr "cpu" "xburst1")
+-       (eq_attr "type" "store"))
++       (and (eq_attr "type" "store,fpstore,fpidxstore")
++	    (eq_attr "mxu2_execunit" "unknown")))
+   "xburst1_ixu")
+ 
+ ;; The manual specifies a maximum divide latency of 34 cycles for the scalar
+@@ -54,7 +59,7 @@
+ 	    (eq_attr "mode" "SI")))
+   "xburst1_ixu+(xburst1_mdu*3)")
+ 
+-(define_insn_reservation "xburst1_mul3" 3
++(define_insn_reservation "xburst1_mul3" 4
+   (and (eq_attr "cpu" "xburst1")
+        (and (eq_attr "type" "imul3")
+ 	    (eq_attr "mode" "SI")))
+@@ -72,26 +77,223 @@
+ 
+ (define_insn_reservation "xburst1_alu" 1
+   (and (eq_attr "cpu" "xburst1")
+-       (eq_attr "type"
+-		"arith,condmove,const,logical,move,nop,shift,signext,slt"))
++       (and (eq_attr "type"
++		     "arith,condmove,const,logical,move,nop,shift,slt")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu")
++
++;; seb/seh take two cycles on silicon, like ror, ext and ins; plain
++;; shifts and logic take one.
++(define_insn_reservation "xburst1_signext" 2
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "signext"))
+   "xburst1_ixu")
+ 
+ (define_insn_reservation "xburst1_branch" 1
+   (and (eq_attr "cpu" "xburst1")
+-       (eq_attr "type" "branch"))
++       (and (eq_attr "type" "branch")
++	    (eq_attr "mxu2_execunit" "unknown")))
+   "xburst1_ixu")
+ 
+ (define_insn_reservation "xburst1_jump" 1
+   (and (eq_attr "cpu" "xburst1")
+-       (eq_attr "type" "jump,call"))
++       (and (eq_attr "type" "jump,call")
++	    (eq_attr "mxu2_execunit" "unknown")))
+   "xburst1_ixu")
+ 
+-;; MXU2 patterns imported from Ingenic currently carry their architectural
+-;; latency in lat_type but mostly retain type=unknown.  Treat such operations
+-;; as single-issue here; physical performance tests remain the authority for
+-;; profitability.  A later throughput model can consume lat_type without
+-;; changing the public -mtune name.
++;; Physical T31 PMON measurements establish a shared one-instruction issue
++;; stream, four-cycle ordinary vector dependencies, B/H/W/D multiply
++;; dependency distances of 6/6/8/11, and multiplier reciprocal throughputs of
++;; 1/1/2/4 cycles.  Independent scalar work can issue in the otherwise idle
++;; multiplier slots.  Unaligned vector loads occupy the memory path for two
++;; cycles; stores round conservatively to three.  Aligned forms use two.
++(define_insn_reservation "xburst1_mxu2_alu3" 3
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat3")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu4" 4
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat4")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu5" 5
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat5")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu6" 6
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat6")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu8" 8
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat8")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu9" 9
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat9")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu11" 11
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat11")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_alu33" 33
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "mxu2_execunit" "mxu2_eu_alu")
++	    (eq_attr "lat_type" "lat33")))
++  "xburst1_ixu+xburst1_mxu2_alu")
++
++(define_insn_reservation "xburst1_mxu2_load_u" 3
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_load_u"))
++  "xburst1_ixu+(xburst1_mxu2_mem*2)")
++
++(define_insn_reservation "xburst1_mxu2_load_a" 3
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_load_a"))
++  "xburst1_ixu+(xburst1_mxu2_mem*2)")
++
++(define_insn_reservation "xburst1_mxu2_store_u" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_store_u"))
++  "xburst1_ixu+(xburst1_mxu2_mem*3)")
++
++(define_insn_reservation "xburst1_mxu2_store_a" 1
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_store_a"))
++  "xburst1_ixu+(xburst1_mxu2_mem*2)")
++
++(define_insn_reservation "xburst1_mxu2_mult_bh" 6
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_mult_bh"))
++  "xburst1_ixu+xburst1_mxu2_mul")
++
++(define_insn_reservation "xburst1_mxu2_mult_w" 8
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_mult_w"))
++  "xburst1_ixu+(xburst1_mxu2_mul*2)")
++
++(define_insn_reservation "xburst1_mxu2_mult_d" 11
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "mxu2_execunit" "mxu2_eu_mult_d"))
++  "xburst1_ixu+(xburst1_mxu2_mul*4)")
++
++;; A vector store can accept a just-produced value through the MXU2 store
++;; path before that value is available to another arithmetic instruction.
++;; Physical PMON producer/SU1Q probes show that useful scalar work can occupy
++;; one slot after an ALU producer, two after B/H multiply/MADD, and at least
++;; three after W multiply/MADD without increasing elapsed cycles.  A two-cycle
++;; scheduling bypass models the early store handoff and, importantly, lets an
++;; unrolled loop batch independent producers before their stores.
++(define_bypass 2
++  "xburst1_mxu2_alu3,xburst1_mxu2_alu4,xburst1_mxu2_alu5,xburst1_mxu2_alu6,xburst1_mxu2_alu8,xburst1_mxu2_alu9,xburst1_mxu2_alu11,xburst1_mxu2_alu33,xburst1_mxu2_mult_bh,xburst1_mxu2_mult_w,xburst1_mxu2_mult_d"
++  "xburst1_mxu2_store_u,xburst1_mxu2_store_a")
++
++;; Scalar FPU, measured on a T31X with dependent chains (latency) and 16
++;; independent chains (throughput): add/sub/cvt 10 cycles and one per cycle,
++;; mul.s 8 and one per two cycles, madd.s 16 and one per two cycles, abs/neg 4.
++(define_cpu_unit "xburst1_fpu" "xburst1_mxu2")
++
++(define_insn_reservation "xburst1_fadd" 10
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "fadd,fcvt,frint,fminmax"))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_fmul" 8
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "fmul"))
++  "xburst1_ixu+(xburst1_fpu*2)")
++
++(define_insn_reservation "xburst1_fmadd" 16
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "fmadd"))
++  "xburst1_ixu+(xburst1_fpu*2)")
++
++(define_insn_reservation "xburst1_fdiv" 13
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "fdiv,frdiv,frdiv1,frdiv2"))
++  "xburst1_ixu+(xburst1_fpu*5)")
++
++(define_insn_reservation "xburst1_fsqrt" 20
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "fsqrt,frsqrt,frsqrt1,frsqrt2"))
++  "xburst1_ixu+(xburst1_fpu*14)")
++
++(define_insn_reservation "xburst1_fmisc" 4
++  (and (eq_attr "cpu" "xburst1")
++       (eq_attr "type" "fabs,fneg,fcmp,fmove,mfc,mtc,fclass"))
++  "xburst1_ixu")
++
++;; MXU2 patterns shared with MSA (add, mul, shifts, logic, FP arithmetic)
++;; carry a simd_* type and no lat_type.  Same measurements as above: one
++;; vector instruction per cycle, 4-cycle integer ALU dependencies, multiply
++;; B/H 6, W 8 (one per two cycles), D 11 (one per four), FP add 10, FP mul 8.
++(define_insn_reservation "xburst1_simd_alu" 4
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_int_arith,simd_logic,simd_bit,simd_shift,simd_permute,simd_shf,simd_splat,simd_fill,simd_move,simd_sat,simd_insert,simd_copy,simd_bitmov,simd_bitins,simd_sld,simd_pcnt")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_simd_mul_bh" 6
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_mul")
++	    (and (eq_attr "mode" "V16QI,V8HI")
++		 (eq_attr "mxu2_execunit" "unknown"))))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_simd_mul_w" 8
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_mul")
++	    (and (eq_attr "mode" "V4SI")
++		 (eq_attr "mxu2_execunit" "unknown"))))
++  "xburst1_ixu+(xburst1_mxu2_mul*2)")
++
++(define_insn_reservation "xburst1_simd_mul_d" 11
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_mul")
++	    (and (eq_attr "mode" "V2DI")
++		 (eq_attr "mxu2_execunit" "unknown"))))
++  "xburst1_ixu+(xburst1_mxu2_mul*4)")
++
++(define_insn_reservation "xburst1_simd_fadd" 10
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_fadd,simd_fcvt,simd_fcmp")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_simd_fmul" 8
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_fmul,simd_fmadd")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu+(xburst1_mxu2_mul*2)")
++
++(define_insn_reservation "xburst1_simd_fminmax" 7
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_fminmax")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu")
++
++(define_insn_reservation "xburst1_simd_fdiv" 33
++  (and (eq_attr "cpu" "xburst1")
++       (and (eq_attr "type" "simd_fdiv,simd_div")
++	    (eq_attr "mxu2_execunit" "unknown")))
++  "xburst1_ixu+(xburst1_mxu2_mul*14)")
++
++;; Keep still-unclassified multi-insn and synchronization patterns safe.
+ (define_insn_reservation "xburst1_unknown" 1
+   (and (eq_attr "cpu" "xburst1")
+-       (eq_attr "type" "unknown,multi,atomic,syncloop"))
++       (and (eq_attr "type" "unknown,multi,atomic,syncloop")
++	    (eq_attr "mxu2_execunit" "unknown")))
+   "xburst1_ixu+xburst1_mdu")
+-- 
+2.47.3
+

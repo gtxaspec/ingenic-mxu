@@ -1,0 +1,59 @@
+From 1899ac52d543c2774028fca08ab0089f4e894dd1 Mon Sep 17 00:00:00 2001
+From: gtxaspec <gtxent@gmail.com>
+Date: Wed, 9 Dec 2026 16:34:21 -0800
+Subject: [PATCH 26/26] mips: drop the wrong MXU2 neg pattern
+
+mxu2_neg<mode>2 printed "sub vd,vd,vs", which is vd - vs, not -vs, and
+is only reachable once the generic neg optab exists: combine turns
+0 - a into (neg a) and matched it, so -a on a local vector returned zero
+(gcc.c-torture/execute/simd-1.c and simd-2.c at -O2 -mmxu2).  Without the
+pattern the zero vector stays a separate, loop-invariant register.
+---
+ gcc/config/mips/mips-mxu2.md                 |  7 -------
+ gcc/testsuite/gcc.target/mips/mxu2-vec-neg.c | 16 ++++++++++++++++
+ 2 files changed, 16 insertions(+), 7 deletions(-)
+ create mode 100644 gcc/testsuite/gcc.target/mips/mxu2-vec-neg.c
+
+diff --git a/gcc/config/mips/mips-mxu2.md b/gcc/config/mips/mips-mxu2.md
+index 6a93e883f..e7f431d98 100644
+--- a/gcc/config/mips/mips-mxu2.md
++++ b/gcc/config/mips/mips-mxu2.md
+@@ -303,13 +303,6 @@
+   [(set_attr "mode" "TI")
+    (set_attr "lat_type" "lat4")])
+ 
+-(define_insn "mxu2_neg<mode>2"
+-  [(set (match_operand:IMXU2 0 "register_operand" "=q")
+-	(neg:IMXU2 (match_operand:IMXU2 1 "register_operand" "q")))]
+-  "ISA_HAS_MXU2"
+-  "sub<mxu2fmt>\t%w0,%w0,%w1"
+-  [(set_attr "mode" "TI")])
+-
+ (define_insn "mxu2_vashl<mode>3"
+   [(set (match_operand:IMXU2 0 "register_operand" "=q")
+ 	(ashift:IMXU2 (match_operand:IMXU2 1 "register_operand" "q")
+diff --git a/gcc/testsuite/gcc.target/mips/mxu2-vec-neg.c b/gcc/testsuite/gcc.target/mips/mxu2-vec-neg.c
+new file mode 100644
+index 000000000..8dcc66af4
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/mips/mxu2-vec-neg.c
+@@ -0,0 +1,16 @@
++/* { dg-do compile } */
++/* { dg-options "-mmxu2 -march=mips32r2 -mabi=32" } */
++/* { dg-skip-if "code-quality test at the canonical optimization level" { *-*-* } { "-O0" "-O1" "-O3*" "-Os" "-flto*" } { "" } } */
++
++typedef int v4si __attribute__ ((vector_size (16)));
++
++/* Combine used to turn 0 - a into (neg a), which matched a pattern that
++   printed "subw vd,vd,va" and so produced zero.  */
++v4si
++negate (v4si a)
++{
++  return -a;
++}
++
++/* { dg-final { scan-assembler-not "subw\\t(\\\$vr\[0-9\]+),\\1,\\1" } } */
++/* { dg-final { scan-assembler "subw\\t" } } */
+-- 
+2.47.3
+
