@@ -7,7 +7,7 @@ SIMD intrinsics and toolchain patches for Ingenic MIPS processors.
 | `mxu2_shim.h` | MXU2 | 128-bit | T20, T21, T23, T30, T31, T32 | 368 ops, 431 tests |
 | `mxu3_shim.h` | MXU3 | 512-bit | T40, T41 | 498 ops, 455 tests |
 | GCC 15.2/16.1 + binutils 2.44/2.45.1 patches | MXU2 | 128-bit | T20, T21, T23, T30, T31, T32 | 382 tests, all pass |
-| GCC 16.2 + binutils 2.45.1/2.46.1/2.47 patches | MXU2 + MXU3 | 128/512-bit | XBurst1 + T40, T41, A1 | MXU2 382/382; MXU3 441 builtins bit-exact vs the vendor compiler on T40 and T41 |
+| GCC 16.2 + binutils 2.45.1/2.46.1/2.47 patches | MXU2 + MXU3 | 128/512-bit | XBurst1 + T40, T41, A1 | MXU2 382/382 + auto-vectorization; MXU3 441 builtins bit-exact vs the vendor compiler on T40 and T41 |
 
 MXU2 and MXU3 are completely separate ISAs -- MXU2 instructions SIGILL on XBurst2 and vice versa.
 

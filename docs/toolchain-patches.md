@@ -27,13 +27,15 @@ Third generation (thingino gcc 16.2.0 toolchains), in thingino's
 - **`patches/gcc/16.2.0/0001-add-ingenic-mxu2-backend.patch`**: MXU2 with the
   T31 field fixes (VPRs call-clobbered, float vector init and zero, generic
   vector operators, fmadd contraction only with `-ffp-contract=fast`,
-  `-fsched-pressure` by default).
+  `-fsched-pressure` by default), MXU2 auto-vectorization and an
+  XBurst1 tuning model (`-mtune=xburst1`), based on changes by Cees-Bart
+  Breunesse (github.com/ceesb/gcc) and re-measured on a T31X.
 - **`patches/gcc/16.2.0/0002-add-ingenic-mxu3-backend.patch`**: MXU3, see
   [mxu3-toolchain.md](mxu3-toolchain.md).
 - **`patches/binutils/{2.45.1,2.46.1,2.47}/0001-add-ingenic-mxu2-support.patch`**
-  and **`0002-add-ingenic-mxu3-support.patch`**.
+  (also accepts `-march=xburst`/`xburst1`) and **`0002-add-ingenic-mxu3-support.patch`**.
 
-Split series for gcc 16.2.0: `gcc-split/` (MXU2, 11) then `gcc-split-mxu3/`
+Split series for gcc 16.2.0: `gcc-split/` (MXU2, 26) then `gcc-split-mxu3/`
 (4); binutils MXU3: `binutils-split-mxu3/` (4, on top of the 0001 MXU2 patch).
 `binutils-split/` is the older 2.44 MXU2 series.
 

@@ -55,7 +55,7 @@ VPRs, VSRs and VWRs are call-clobbered.
 `0001` (MXU2) and `0002` (MXU3, applies on top of 0001) for each version,
 in the layout of thingino's `package/all-patches`. Split series:
 `patches/binutils-split-mxu3/` (4) and `patches/gcc-split-mxu3/` (4), on top of
-the MXU2 series `patches/gcc-split/` (11, gcc 16.2.0).
+the MXU2 series `patches/gcc-split/` (26, gcc 16.2.0).
 
 ## Validation
 
