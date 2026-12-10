@@ -10,7 +10,7 @@ runbin() {
     if [ -n "${DEVICE:-}" ]; then scp -O -q "$1" "root@$DEVICE:/tmp/rg.bin" && ssh "root@$DEVICE" /tmp/rg.bin
     else $QEMU -cpu XBurstR2 "$1"; fi
 }
-for f in bug1_v4f_arith bug2_call_clobber bug3_zero_float generic_vec_ops; do
+for f in bug1_v4f_arith bug2_call_clobber bug3_zero_float generic_vec_ops generic_vec_neg; do
     for o in -O1 -O2 -O3; do
         if ! $GCC $o -mmxu2 -static -w $f.c -o $T/$f -lm 2>$T/err; then echo "FAIL $f $o: compile"; head -3 $T/err; fail=1; continue; fi
         out=$(runbin $T/$f 2>&1)
